@@ -232,9 +232,9 @@ function RootComponent() {
           <footer className="border-t border-border px-4 py-10 pb-28 text-center">
             <p className="text-[10px] tracking-widest text-muted-foreground">IDEALIZADO POR</p>
             <div className="mt-4 flex items-center justify-center gap-10">
-              <img src={phantomImg} alt="PHANTOM" loading="lazy" decoding="async" className="h-8 w-auto opacity-80" />
-              <span className="text-blood" aria-hidden>✕</span>
               <img src={BIGONZE_LOGO_URL} alt="BigOnze" loading="lazy" decoding="async" className="h-12 w-auto max-w-[140px] object-contain" />
+              <span className="text-blood" aria-hidden>✕</span>
+              <img src={phantomImg} alt="PHANTOM" loading="lazy" decoding="async" className="h-8 w-auto opacity-80" />
             </div>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2 font-mono text-[8px] tracking-[0.14em]">
               <SocialLinks social={site?.social} />
