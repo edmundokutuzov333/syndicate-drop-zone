@@ -18,15 +18,21 @@ export function mapBigOnzeArtists(rows:DbArtist[], releases:DbRelease[]):Artist[
     youtube:releases.filter(r=>r.artist_id===row.id && /^[A-Za-z0-9_-]{11}$/.test(r.youtube_id ?? "")).sort((a,b)=>a.position-b.position).map(r=>({id:r.id,youtubeId:r.youtube_id!,label:r.title}))
   }));
 }
+let lastPublishedArtists: { value: Artist[]; at: number } | undefined;
+const ARTIST_CACHE_TTL = 5 * 60_000;
 export async function getLiveArtists():Promise<Artist[]> {
   try {
     const [rows,releases] = await Promise.all([
       getJson<DbArtist[]>("/rest/v1/bigonze_artists?select=*&status=eq.published&order=position.asc,code.asc"),
       getJson<DbRelease[]>("/rest/v1/bigonze_artist_releases?select=id,artist_id,position,title,youtube_id&status=eq.published&order=position.asc")
     ]);
-    return mapBigOnzeArtists(rows,releases);
+    const artists = mapBigOnzeArtists(rows,releases);
+    lastPublishedArtists = {value:artists,at:Date.now()};
+    return artists;
   } catch {
-    return import.meta.env.DEV || import.meta.env.MODE==="test" ? ARTISTS : [];
+    if (lastPublishedArtists && Date.now()-lastPublishedArtists.at <= ARTIST_CACHE_TTL) return lastPublishedArtists.value;
+    if (import.meta.env.DEV || import.meta.env.MODE==="test") return ARTISTS;
+    throw new Error("Arquivo de artistas temporariamente indisponível. Tenta novamente.");
   }
 }
 export async function getLiveArtistBySlug(slug:string):Promise<Artist|null> {

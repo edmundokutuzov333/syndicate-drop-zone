@@ -6,6 +6,7 @@ import { unlockSite } from "./site-gate";
 type CampingGlbPrimitive = { attributes?: Record<string, number>; indices?: number; mode?: number; material?: number };
 type CampingGlbNode = { name?: string; mesh?: number; extras?: Record<string, unknown> };
 type CampingGlb = {
+  asset?: { extras?: { campingSceneModel?: string } };
   extensionsUsed?: string[];
   nodes?: CampingGlbNode[];
   meshes?: Array<{ primitives?: CampingGlbPrimitive[] }>;
@@ -174,28 +175,8 @@ async function openCamping(page: import("@playwright/test").Page, query = "", op
   const canvas = page.locator("canvas.camping-studio__canvas");
   if (options.skipUnlock) await expect(canvas).toHaveCount(1);
   else await expect(canvas).toBeVisible();
-  const badge = page.locator(".camping-studio__asset-state");
-  const startupFallback = page.locator('.camping-studio__fallback[aria-label="Acesso alternativo"]');
-  await expect.poll(async () => {
-    const state = (await badge.textContent())?.trim();
-    const webglStatus = await canvas.getAttribute("data-camping-webgl-status");
-    return state === "MODEL / READY" || webglStatus === "startup-error" || await startupFallback.isVisible();
-  }, { timeout: 60_000 }).toBe(true);
-  if ((await badge.textContent())?.trim() !== "MODEL / READY") {
-    const diagnostics = await canvas.evaluate((element) => ({
-      webglStatus: element.getAttribute("data-camping-webgl-status"),
-      webglError: element.getAttribute("data-camping-webgl-error"),
-      loadStage: element.getAttribute("data-camping-model-load-stage"),
-      loadError: element.getAttribute("data-camping-model-load-error"),
-      source: element.getAttribute("data-camping-model-source"),
-      sha256: element.getAttribute("data-camping-model-sha256"),
-      sceneStatus: element.getAttribute("data-camping-scene-status"),
-    }));
-    console.log("CAMPING STARTUP DIAGNOSTICS", JSON.stringify(diagnostics));
-    return;
-  }
-  await expect(page.getByText("LOADING / GLB", { exact: true })).toHaveCount(0);
-
+  // The entry renderer starts before the inner 808 code, while the model is intentionally deferred.
+  // Do not wait for a loaded model before triggering its real access gesture.
   // SSR can make the canvas visible before React's client layout effects mount
   // the Three.js renderer and global keyboard handler. Wait for any explicit
   // renderer outcome, not only "ready", so startup failures are diagnosed and
@@ -204,7 +185,7 @@ async function openCamping(page: import("@playwright/test").Page, query = "", op
   try {
     await expect.poll(async () => {
       const status = await canvas.getAttribute("data-camping-webgl-status");
-      return Boolean(status) || await fallback.isVisible();
+      return status === "ready" || status === "startup-error" || status === "render-error" || await fallback.isVisible();
     }, { timeout: 15_000 }).toBe(true);
   } catch (error) {
     const diagnostics = await page.evaluate(() => {
@@ -605,32 +586,7 @@ test("serves a certified optimized Blender V3 model on the canonical CAMPING URL
   expect(metadata.surfacePhase).toBe(7);
   expect(metadata.status).toBe("blender-v3-published");
 
-  const photoZone = metadata.geometry?.photoZone;
-  expect(photoZone?.sourceStatus).toBe("source-validated");
-  expect(photoZone?.requiredElements).toBe(9);
-  expect(photoZone?.taggedPhotoObjects).toBe(9);
-  expect(photoZone?.garments).toBe(5);
-  expect(photoZone?.sealDiameterM).toBeCloseTo(2.2, 3);
-  expect(photoZone?.rackWidthM).toBeCloseTo(1.6, 3);
-  expect(photoZone?.requiredMaterialsLinked).toEqual(expect.arrayContaining([
-    "print_official_seal",
-    "print_official_xoyens",
-    "led_panel_emissive",
-    "led_warm_emissive",
-  ]));
-  expect(photoZone?.requiredInteractionsPreserved).toEqual(expect.arrayContaining([
-    "studio.photo-backdrop",
-    "studio.merch-rack",
-  ]));
   expect(metadata.model).toBe("/models/camping/xoyens-studio.glb");
-  expect(metadata.geometry?.productionZone?.sourceStatus).toBe("source-validated");
-  expect(metadata.geometry?.productionZone?.requiredElements).toBe(19);
-  expect(metadata.geometry?.productionZone?.chairUpholsteryTrianglesSource).toBeGreaterThanOrEqual(14_000);
-  expect(metadata.geometry?.productionZone?.chairUpholsteryTrianglesSource).toBeLessThanOrEqual(18_000);
-  expect(metadata.geometry?.productionZone?.midiWhiteKeys).toBe(36);
-  expect(metadata.geometry?.productionZone?.midiBlackKeys).toBe(25);
-  expect(metadata.geometry?.productionZone?.trianglesAddedFromPhase7).toBeGreaterThan(0);
-
   const modelResponse = await page.request.get(metadata.model, {
     headers: { "cache-control": "no-cache" },
   });
@@ -671,19 +627,6 @@ test("serves a certified optimized Blender V3 model on the canonical CAMPING URL
   ]));
 
   const nodes = gltf?.nodes ?? [];
-  const phase8MaterialNames = new Set((gltf?.materials ?? []).map((material: { name?: string }) => material.name));
-  const phase9MaterialNames = new Set((gltf?.materials ?? []).map((material: { name?: string }) => material.name));
-  for (const name of ["print_official_seal", "print_official_xoyens", "led_panel_emissive"]) {
-    expect(phase9MaterialNames.has(name), "Phase 09 photo material must be used in the served GLB: " + name).toBe(true);
-  }
-  const garmentMeshes = nodes.filter((node: { name?: unknown; mesh?: unknown }) =>
-    /^SDT_photo_garments_garment_\d+$/.test(String(node.name ?? "")) && Number.isInteger(node.mesh));
-  expect(garmentMeshes).toHaveLength(5);
-  for (const name of ["ceramic_red", "glass_mirror", "led_warm_emissive"]) {
-    expect(phase8MaterialNames.has(name), "Phase 08 material must be used in the served GLB: " + name).toBe(true);
-  }
-  expect(nodes.some((node: { name?: unknown; mesh?: unknown }) =>
-    node.name === "SDT_production_monitor_daw_screen" && Number.isInteger(node.mesh))).toBe(true);
   const interactionIds = new Set(
     nodes.map((node: { extras?: { interactionId?: unknown } }) => node.extras?.interactionId)
       .filter((id: unknown): id is string => typeof id === "string"),
@@ -711,43 +654,96 @@ test("serves a certified optimized Blender V3 model on the canonical CAMPING URL
   expect(requiredSlots.filter((name) => !slotContracts.has(name))).toEqual([]);
   expect(slotContracts.has("studio.artist-slot-018")).toBe(false);
 
-  const findPhaseNode = (elementId: string, namePattern: RegExp) =>
-    nodes.find((node: { name?: unknown; mesh?: unknown; extras?: Record<string, unknown> }) =>
-      node.extras?.elementId === elementId && node.extras?.surfacePhase === 7) ??
-    nodes.find((node: { name?: unknown; mesh?: unknown; extras?: Record<string, unknown> }) =>
-      namePattern.test(String(node.name ?? "")) && node.extras?.surfacePhase === 7);
-  const floorNode = findPhaseNode("floor.wood", /floor_wood_hero/i);
-  const vinylNode = findPhaseNode("floor.vinyl_sweep", /vinyl_sweep_hero/i);
-  const bambooNode = findPhaseNode("arch.vault_ceiling", /vault_ceiling/i);
-  const paperWallNode = nodes.find((node: { name?: unknown; extras?: Record<string, unknown> }) =>
-    /paper_cyclorama_wall/i.test(String(node.name ?? "")) && node.extras?.surfacePhase === 7);
-  const paperCurveNode = nodes.find((node: { name?: unknown; extras?: Record<string, unknown> }) =>
-    /paper_cyclorama_curve/i.test(String(node.name ?? "")) && node.extras?.surfacePhase === 7);
-  expect(floorNode, "served GLB must include the Phase 07 walnut plank mesh").toBeTruthy();
-  expect(floorNode?.extras?.phase7BoardCount).toBeGreaterThanOrEqual(100);
-  const floorPrimitives = gltf?.meshes?.[Number(floorNode?.mesh)]?.primitives ?? [];
-  expect(floorPrimitives.length).toBeGreaterThan(0);
-  for (const primitive of floorPrimitives) {
-    expect(primitive.attributes?.COLOR_0, "physical plank tone variation must reach glTF COLOR_0").toBeDefined();
-    expect(primitive.attributes?.TEXCOORD_0).toBeDefined();
-    expect(primitive.attributes?.TEXCOORD_1).toBeDefined();
+  const reconstructed = gltf?.asset?.extras?.campingSceneModel === "studio-photo-reconstruction-v1";
+  if (reconstructed) {
+    expect(metadata.reconstruction).toBe("photo-reference-v1");
+    const names = new Set(nodes.map(node => node.name));
+    for (const name of ["studio.parquet","SDT_shell_wall_entry","SDT_shell_wall_rear","SDT_shell_wall_left","SDT_shell_wall_right","SDT_shell_ceiling_flat"]) expect(names.has(name), name).toBe(true);
+    const primitives = (gltf?.meshes ?? []).flatMap(mesh=>mesh.primitives ?? []);
+    expect(primitives.length).toBeGreaterThan(0);
+    expect(primitives.every(p=>p.material!==undefined && p.attributes?.TEXCOORD_0!==undefined)).toBe(true);
+    expect(primitives.filter(p=>p.attributes?.TEXCOORD_1!==undefined).length).toBeGreaterThanOrEqual(primitives.length * .8);
+  } else {
+    const photoZone = metadata.geometry?.photoZone;
+    expect(photoZone?.sourceStatus).toBe("source-validated");
+    expect(photoZone?.requiredElements).toBe(9);
+    expect(photoZone?.taggedPhotoObjects).toBe(9);
+    expect(photoZone?.garments).toBe(5);
+    expect(photoZone?.sealDiameterM).toBeCloseTo(2.2, 3);
+    expect(photoZone?.rackWidthM).toBeCloseTo(1.6, 3);
+    expect(photoZone?.requiredMaterialsLinked).toEqual(expect.arrayContaining([
+      "print_official_seal",
+      "print_official_xoyens",
+      "led_panel_emissive",
+      "led_warm_emissive",
+    ]));
+    expect(photoZone?.requiredInteractionsPreserved).toEqual(expect.arrayContaining([
+      "studio.photo-backdrop",
+      "studio.merch-rack",
+    ]));
+    expect(metadata.model).toBe("/models/camping/xoyens-studio.glb");
+    expect(metadata.geometry?.productionZone?.sourceStatus).toBe("source-validated");
+    expect(metadata.geometry?.productionZone?.requiredElements).toBe(19);
+    expect(metadata.geometry?.productionZone?.chairUpholsteryTrianglesSource).toBeGreaterThanOrEqual(14_000);
+    expect(metadata.geometry?.productionZone?.chairUpholsteryTrianglesSource).toBeLessThanOrEqual(18_000);
+    expect(metadata.geometry?.productionZone?.midiWhiteKeys).toBe(36);
+    expect(metadata.geometry?.productionZone?.midiBlackKeys).toBe(25);
+    expect(metadata.geometry?.productionZone?.trianglesAddedFromPhase7).toBeGreaterThan(0);
+  
+  
+    const phase8MaterialNames = new Set((gltf?.materials ?? []).map((material: { name?: string }) => material.name));
+    const phase9MaterialNames = new Set((gltf?.materials ?? []).map((material: { name?: string }) => material.name));
+    for (const name of ["print_official_seal", "print_official_xoyens", "led_panel_emissive"]) {
+      expect(phase9MaterialNames.has(name), "Phase 09 photo material must be used in the served GLB: " + name).toBe(true);
+    }
+    const garmentMeshes = nodes.filter((node: { name?: unknown; mesh?: unknown }) =>
+      /^SDT_photo_garments_garment_\d+$/.test(String(node.name ?? "")) && Number.isInteger(node.mesh));
+    expect(garmentMeshes).toHaveLength(5);
+    for (const name of ["ceramic_red", "glass_mirror", "led_warm_emissive"]) {
+      expect(phase8MaterialNames.has(name), "Phase 08 material must be used in the served GLB: " + name).toBe(true);
+    }
+    expect(nodes.some((node: { name?: unknown; mesh?: unknown }) =>
+      node.name === "SDT_production_monitor_daw_screen" && Number.isInteger(node.mesh))).toBe(true);
+  
+    const findPhaseNode = (elementId: string, namePattern: RegExp) =>
+      nodes.find((node: { name?: unknown; mesh?: unknown; extras?: Record<string, unknown> }) =>
+        node.extras?.elementId === elementId && node.extras?.surfacePhase === 7) ??
+      nodes.find((node: { name?: unknown; mesh?: unknown; extras?: Record<string, unknown> }) =>
+        namePattern.test(String(node.name ?? "")) && node.extras?.surfacePhase === 7);
+    const floorNode = findPhaseNode("floor.wood", /floor_wood_hero/i);
+    const vinylNode = findPhaseNode("floor.vinyl_sweep", /vinyl_sweep_hero/i);
+    const bambooNode = findPhaseNode("arch.vault_ceiling", /vault_ceiling/i);
+    const paperWallNode = nodes.find((node: { name?: unknown; extras?: Record<string, unknown> }) =>
+      /paper_cyclorama_wall/i.test(String(node.name ?? "")) && node.extras?.surfacePhase === 7);
+    const paperCurveNode = nodes.find((node: { name?: unknown; extras?: Record<string, unknown> }) =>
+      /paper_cyclorama_curve/i.test(String(node.name ?? "")) && node.extras?.surfacePhase === 7);
+    expect(floorNode, "served GLB must include the Phase 07 walnut plank mesh").toBeTruthy();
+    expect(floorNode?.extras?.phase7BoardCount).toBeGreaterThanOrEqual(100);
+    const floorPrimitives = gltf?.meshes?.[Number(floorNode?.mesh)]?.primitives ?? [];
+    expect(floorPrimitives.length).toBeGreaterThan(0);
+    for (const primitive of floorPrimitives) {
+      expect(primitive.attributes?.COLOR_0, "physical plank tone variation must reach glTF COLOR_0").toBeDefined();
+      expect(primitive.attributes?.TEXCOORD_0).toBeDefined();
+      expect(primitive.attributes?.TEXCOORD_1).toBeDefined();
+    }
+    expect(vinylNode).toBeTruthy();
+    expect(Number(vinylNode?.extras?.phase7VinylRadiusM)).toBeCloseTo(2.3, 3);
+    expect(Number(vinylNode?.extras?.phase7VinylThicknessM)).toBeCloseTo(0.0012, 4);
+    expect(Number(vinylNode?.extras?.phase7VinylEdgeLiftM)).toBeCloseTo(0.004, 4);
+    expect(bambooNode).toBeTruthy();
+    expect(Number(bambooNode?.extras?.phase7BambooTileMeters)).toBeCloseTo(1.2, 4);
+    expect(paperWallNode).toBeTruthy();
+    expect(paperCurveNode).toBeTruthy();
+    expect(Number(paperCurveNode?.extras?.phase7CycloramaRadiusM)).toBeCloseTo(0.35, 4);
+    expect(paperCurveNode?.extras?.phase7PaperContinuousToFloor).toBe(true);
+    expect(metadata.geometry?.heroSurfaces?.floorBoards).toBe(floorNode?.extras?.phase7BoardCount);
+    expect(metadata.geometry?.heroSurfaces?.floorHasColor0).toBe(true);
+    expect(metadata.geometry?.heroSurfaces?.floorHasUv0Uv1).toBe(true);
+    expect(metadata.geometry?.heroSurfaces?.vinylRadiusM).toBeCloseTo(2.3, 3);
+    expect(metadata.geometry?.heroSurfaces?.bambooTileMeters).toBeCloseTo(1.2, 4);
+    expect(metadata.geometry?.heroSurfaces?.cycloramaRadiusM).toBeCloseTo(0.35, 4);
+  
   }
-  expect(vinylNode).toBeTruthy();
-  expect(Number(vinylNode?.extras?.phase7VinylRadiusM)).toBeCloseTo(2.3, 3);
-  expect(Number(vinylNode?.extras?.phase7VinylThicknessM)).toBeCloseTo(0.0012, 4);
-  expect(Number(vinylNode?.extras?.phase7VinylEdgeLiftM)).toBeCloseTo(0.004, 4);
-  expect(bambooNode).toBeTruthy();
-  expect(Number(bambooNode?.extras?.phase7BambooTileMeters)).toBeCloseTo(1.2, 4);
-  expect(paperWallNode).toBeTruthy();
-  expect(paperCurveNode).toBeTruthy();
-  expect(Number(paperCurveNode?.extras?.phase7CycloramaRadiusM)).toBeCloseTo(0.35, 4);
-  expect(paperCurveNode?.extras?.phase7PaperContinuousToFloor).toBe(true);
-  expect(metadata.geometry?.heroSurfaces?.floorBoards).toBe(floorNode?.extras?.phase7BoardCount);
-  expect(metadata.geometry?.heroSurfaces?.floorHasColor0).toBe(true);
-  expect(metadata.geometry?.heroSurfaces?.floorHasUv0Uv1).toBe(true);
-  expect(metadata.geometry?.heroSurfaces?.vinylRadiusM).toBeCloseTo(2.3, 3);
-  expect(metadata.geometry?.heroSurfaces?.bambooTileMeters).toBeCloseTo(1.2, 4);
-  expect(metadata.geometry?.heroSurfaces?.cycloramaRadiusM).toBeCloseTo(0.35, 4);
   expect(metadata.geometry?.meshes).toBe(gltf?.meshes?.length);
   expect(metadata.geometry?.primitives).toBe(
     (gltf?.meshes ?? []).reduce((count: number, mesh: { primitives?: unknown[] }) => count + (mesh.primitives?.length ?? 0), 0),

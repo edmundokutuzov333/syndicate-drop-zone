@@ -10,6 +10,7 @@ export type TierInput = {
   saveData: boolean;
   reducedMotion: boolean;
   forced?: Tier | null;
+  softwareRenderer?: boolean;
 };
 
 export type TierProfile = {
@@ -37,6 +38,7 @@ export const TIER_PROFILES: Readonly<Record<Tier, TierProfile>> = {
 
 export function pickTier(input: TierInput): TierProfile {
   if (input.forced) return TIER_PROFILES[input.forced];
+  if (input.softwareRenderer && input.webgl2) return TIER_PROFILES.low;
   if (!input.webgl2 || input.gpuTier === 0 || input.maxTextureSize < 4096) return TIER_PROFILES.pano;
 
   const lowMemory = input.deviceMemoryGb !== null && input.deviceMemoryGb <= 3;

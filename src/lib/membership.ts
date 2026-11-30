@@ -38,6 +38,7 @@ async function rpc<T>(name: string, body: Record<string, unknown>): Promise<T> {
     method: "POST",
     headers: publicSupabaseHeaders(key, { "Content-Type": "application/json" }),
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10000),
   });
 
   if (!response.ok) {
@@ -90,12 +91,13 @@ export async function memberPublic(code: string): Promise<MemberPublic | null> {
   };
 }
 
-export async function getMemberCount(): Promise<number> {
+export async function getMemberCount(): Promise<number | null> {
   try {
     const result = await rpc<number>("member_count", {});
-    return Number(result) || 0;
+    const count = Number(result);
+    return Number.isSafeInteger(count) && count>=0 && result!==null ? count : null;
   } catch {
-    return 0;
+    return null;
   }
 }
 

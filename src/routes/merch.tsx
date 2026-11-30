@@ -102,16 +102,17 @@ function Merch() {
         alias,
         price: p.price,
       });
+      const reference = String(row.code ?? row.reference ?? row.reservation_code ?? "").trim();
+      const serialRaw = Number(row.serial_number ?? row.unit_number ?? row.number);
+      if (!reference || !Number.isSafeInteger(serialRaw) || serialRaw<=0) throw new Error("Resposta de reserva incompleta. Tenta novamente para recuperar o comprovativo.");
       pendingRequest.current=null;
       setReservedVariant(selectedVariant.id);
       printer();
-      const reference = String(row.code ?? row.reference ?? row.reservation_code ?? row.id ?? "RESERVA");
-      const serialRaw = Number(row.serial_number ?? row.unit_number ?? row.number ?? 0);
       track("reserve", { product: p.id, size: size });
       track("proof_sent", { product: p.id, reference: reference });
       setReceipt({
         code: reference.toUpperCase(),
-        serial: Number.isFinite(serialRaw) && serialRaw > 0 ? serialRaw : 0,
+        serial: serialRaw,
         item: p,
         size: size,
         at: new Date().toLocaleString("pt-PT"),

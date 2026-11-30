@@ -551,7 +551,7 @@ export function CampingStudioExperience({
           <p className="camping-studio__micro-label">SIGNAL ERROR / ROOM 01</p>
           <h2>O ESTÚDIO NÃO CARREGOU</h2>
           <p>{webglError || "O modelo 3D não respondeu."}</p>
-          <button type="button" className="camping-studio__button" onClick={() => engineRef.current?.retryStudioLoad()}>TENTAR NOVAMENTE</button>
+          <button type="button" className="camping-studio__button" onClick={() => { if (webglError) retry3D(); else engineRef.current?.retryStudioLoad(); }}>TENTAR NOVAMENTE</button>
           <button type="button" className="camping-studio__button camping-studio__button--quiet" onClick={onToggleRecords}>ABRIR REGISTOS PÚBLICOS</button>
         </div>
       )}
@@ -576,7 +576,7 @@ export function CampingStudioExperience({
         data-camping-asset-state={assetState}
         data-camping-access-phase={access.phase}
       >
-        MODEL / READY
+        {assetState === "ready" ? "MODEL / READY" : assetState === "error" ? "MODEL / ERROR" : assetState === "loading" ? "LOADING / GLB" : "808 / AGUARDA ACESSO"}
       </span>
     </section>
   );

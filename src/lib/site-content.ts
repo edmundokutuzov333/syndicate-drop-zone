@@ -323,11 +323,12 @@ export type LiveMerchProduct = {
   variants: LiveMerchVariant[];
 };
 
+let lastPublishedMerch: {value:LiveMerchProduct[];at:number} | undefined;
 export async function getLiveMerchProducts(): Promise<LiveMerchProduct[]> {
   try {
     const [products, variants, mediaAssets] = await Promise.all([
       tableRows("merch_products"),
-      tableRows("merch_variants").catch(() => [] as ContentRow[]),
+      tableRows("merch_variants"),
       getMediaAssetIndex(),
     ]);
 
@@ -374,8 +375,11 @@ export async function getLiveMerchProducts(): Promise<LiveMerchProduct[]> {
       detail: item.detail,
       variants: SIZES.map((size) => ({ id: "static-" + item.n + "-" + size, size, stockTotal: item.left, stockReserved: 0, stockSold: 0 })),
     }));
+    lastPublishedMerch={value:mapped,at:Date.now()};
     return mapped.length ? mapped : import.meta.env.DEV ? developmentFallback() : [];
   } catch {
+    // Cached catalogue is display-only; a failed inventory read never advertises stock.
+    if(lastPublishedMerch && Date.now()-lastPublishedMerch.at<=5*60_000) return lastPublishedMerch.value.map(p=>({...p,left:0,variants:p.variants.map(v=>({...v,stockTotal:0,stockReserved:0,stockSold:0}))}));
     return import.meta.env.DEV ? STATIC_MERCH.map((item) => ({
       id: "static-" + item.n,
       n: item.n,

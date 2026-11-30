@@ -7,7 +7,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { BIGONZE_LOGO_URL, isXoyensBrandSurface } from "@/lib/bigonze-brand";
 import sindicatoSeloAsset from "@/assets/brand/sindicato-selo.png.asset.json";
 import { getLiveArtistsForSite } from "@/lib/site-content";
-import { ARTISTS } from "@/lib/artists";
 import {
   buildCampingArtistPortraitBindings,
   resolveCampingArtistMountPose,
@@ -804,6 +803,10 @@ export class CampingStudioEngine {
     const webgl2 = Boolean(probe.getContext("webgl2"));
     const webgl = probe.getContext("webgl2") ?? probe.getContext("webgl");
     const maxTextureSize = webgl ? Number(webgl.getParameter(webgl.MAX_TEXTURE_SIZE)) : 0;
+    const rendererInfo = webgl?.getExtension("WEBGL_debug_renderer_info");
+    const rendererName = rendererInfo && webgl ? String(webgl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL)) : "";
+    const softwareRenderer = /swiftshader|llvmpipe|software rasterizer|softpipe/i.test(rendererName);
+    canvas.dataset.campingSoftwareRenderer = String(softwareRenderer);
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     this.qualityTier = pickTier({
       gpuTier: maxTextureSize >= 8192 ? 3 : maxTextureSize >= 4096 ? 2 : maxTextureSize >= 2048 ? 1 : 0,
@@ -814,8 +817,10 @@ export class CampingStudioEngine {
       maxTextureSize,
       saveData: connection?.saveData === true,
       reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+      softwareRenderer,
     });
     canvas.dataset.campingQualityTier = this.qualityTier.tier;
+    webgl?.getExtension("WEBGL_lose_context")?.loseContext();
     const profile = createCampingMaxQualityProfile(window.devicePixelRatio || 1, this.qualityTier.tier);
     this.renderProfile = profile;
 
@@ -826,6 +831,7 @@ export class CampingStudioEngine {
       this.baseRenderPixelRatio = initialized.profile.pixelRatio;
       this.canvas.dataset.campingRenderResolutionScale = "1";
       try {
+        if (softwareRenderer) throw new Error("Direct rendering for software GPU");
         this.renderPipeline = createRenderPipeline(this.renderer, this.scene, this.camera, {
           bloom: this.qualityTier.bloom,
           smaa: this.qualityTier.smaa,
@@ -877,6 +883,7 @@ export class CampingStudioEngine {
     this.startFrameLoop();
     this.publishAccess();
     this.drawKeypadDisplay();
+    this.callbacks.onAssetState("idle");
   }
 
   dispose(): void {
@@ -1501,11 +1508,12 @@ export class CampingStudioEngine {
     const frameStartedAt = performance.now();
 
     this.advanceRoomDoorMotion(now);
+    const rawFrameMs = this.lastFrameAt > 0 ? Math.max(0, now - this.lastFrameAt) : 16;
     const delta = this.lastFrameAt > 0
-      ? Math.min(0.05, Math.max(0, (now - this.lastFrameAt) / 1000))
+      ? Math.min(0.05, rawFrameMs / 1000)
       : 0.016;
     this.lastFrameAt = now;
-    this.updateDynamicResolution(delta * 1000);
+    this.updateDynamicResolution(rawFrameMs);
 
     this.advanceAccessSequence(now);
     this.advanceDoor(now);
@@ -1526,7 +1534,16 @@ export class CampingStudioEngine {
     }
     this.updateHoverOutline();
     this.updateDawScreen(now, delta);
-    this.renderFrame(delta);
+    try {
+      this.renderFrame(delta);
+    } catch (error) {
+      this.webglFailed = true;
+      const reason = error instanceof Error ? error.message : "Falha durante a renderização 3D.";
+      if (this.canvas) { this.canvas.dataset.campingWebglStatus = "render-error"; this.canvas.dataset.campingWebglError = reason.slice(0,400); }
+      this.callbacks.onWebGLFailure(reason);
+      this.dispatch({type:"LOAD_ERROR",message:reason});
+      return;
+    }
     this.advanceTransientMessage(now);
     this.publishRenderDiagnostics(now, performance.now() - frameStartedAt);
     if (!this.debugFrozen) this.animationFrame = window.requestAnimationFrame(this.tick);
@@ -2285,7 +2302,7 @@ export class CampingStudioEngine {
     let expectedDigest = metadataValue.geometry.sha256;
     let selectedTier = "canonical";
     try {
-      const manifestResponse = await fetch(`${STUDIO_MANIFEST_URL}?_sdt_runtime=${Date.now()}`, { cache: "no-store", headers });
+      const manifestResponse = await fetch(`${STUDIO_MANIFEST_URL}?_sdt_runtime=${Date.now()}`, { cache: "no-store", headers, signal: AbortSignal.timeout(8000) });
       if (manifestResponse.ok) {
         const manifest = (await manifestResponse.json()) as PublicModelManifest;
         const requestedTier = this.qualityTier.tier === "ultra" ? "high" : this.qualityTier.tier;
@@ -3118,7 +3135,7 @@ export class CampingStudioEngine {
     // The bundled artist profiles contain the real portrait assets.
     // Use them only for physical wall imagery when the live roster is unavailable;
     // dossier/content panels still resolve against the live backend and are not fabricated.
-    const portraitSources = artists.length ? artists : ARTISTS;
+    const portraitSources = artists;
     const bindings = buildCampingArtistPortraitBindings(portraitSources);
     if (this.canvas) {
       this.canvas.dataset.campingPortraitsRequested = String(bindings.length);
@@ -3200,14 +3217,14 @@ export class CampingStudioEngine {
             const frameAspect = frameWidth / frameSize.y;
             const imageAspect = image.width / image.height;
             if (imageAspect > frameAspect) {
-              texture.repeat.set(frameAspect / imageAspect, 1);
-              texture.offset.set((1 - texture.repeat.x) / 2, 0);
+              portraitTexture.repeat.set(frameAspect / imageAspect, 1);
+              portraitTexture.offset.set((1 - portraitTexture.repeat.x) / 2, 0);
             } else if (imageAspect < frameAspect) {
-              texture.repeat.set(1, imageAspect / frameAspect);
-              texture.offset.set(0, (1 - texture.repeat.y) / 2);
+              portraitTexture.repeat.set(1, imageAspect / frameAspect);
+              portraitTexture.offset.set(0, (1 - portraitTexture.repeat.y) / 2);
             }
           }
-          texture.needsUpdate = true;
+          portraitTexture.needsUpdate = true;
 
           const materials = Array.isArray(targetMesh.material) ? [...targetMesh.material] : [targetMesh.material];
           if (targetMaterialIndex >= materials.length) {
