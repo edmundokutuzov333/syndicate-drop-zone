@@ -5,6 +5,7 @@ import selo from "@/assets/brand/sindicato-selo.png.asset.json";
 import { downloadFanCard, downloadVideoBlob, drawFanCard, shareFanCard } from "@/lib/fan-card";
 import { fanPublic, getStoredFanCode, registerFan, storeFanCode, type FanPublic } from "@/lib/fan-membership";
 import { track } from "@/lib/track";
+import { readOwnFanPhoto, writeOwnFanPhoto, removeOwnFanPhoto } from "@/lib/fan-photo-store";
 
 export const Route = createFileRoute("/filiar")({
   head: () => ({
@@ -82,6 +83,9 @@ export function Filiacao() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoObjectUrlRef = useRef<string | null>(null);
   const photoObjectUrlRef = useRef<string | null>(null);
+  const photoBlobRef = useRef<Blob|null>(null);
+  const photoSelectionRef = useRef(0);
+  const [localPhotoWarning,setLocalPhotoWarning] = useState("");
 
   const selectedTrack = useMemo(
     () => TRACKS.find((item) => item.id === selectedTrackId) ?? TRACKS[0],
@@ -105,6 +109,20 @@ export function Filiacao() {
         setCard(saved);
         setAlias(saved.alias);
         if (!params.get("fan")) storeFanCode(saved.code);
+        // Restore only the locally owned card, never a visitor\'s shared identity.
+        if (getStoredFanCode() === saved.code) {
+          const selection=photoSelectionRef.current;
+          void readOwnFanPhoto(saved.code).then(async blob=>{
+            if (!blob || !active || photoSelectionRef.current!==selection) return;
+            const url=URL.createObjectURL(blob);
+            try {
+              const image=await loadImage(url);
+              if(!active || photoSelectionRef.current!==selection) { URL.revokeObjectURL(url); return; }
+              if(photoObjectUrlRef.current) URL.revokeObjectURL(photoObjectUrlRef.current);
+              photoObjectUrlRef.current=url; photoBlobRef.current=blob; setPhoto(image);
+            } catch { URL.revokeObjectURL(url); }
+          }).catch(()=>undefined);
+        }
       })
       .catch(() => {
         if (active) setError("NÃO FOI POSSÍVEL ABRIR O CARTÃO. TENTA NOVAMENTE.");
@@ -161,12 +179,16 @@ export function Filiacao() {
       return;
     }
 
+    const selection=++photoSelectionRef.current;
     const url = URL.createObjectURL(file);
     try {
       const image = await loadImage(url);
+      if (photoSelectionRef.current!==selection) { URL.revokeObjectURL(url); return; }
       if (photoObjectUrlRef.current) URL.revokeObjectURL(photoObjectUrlRef.current);
       photoObjectUrlRef.current = url;
+      photoBlobRef.current=file;
       setPhoto(image);
+      if(card && getStoredFanCode()===card.code) void writeOwnFanPhoto(card.code,file).then(()=>setLocalPhotoWarning("")).catch(()=>setLocalPhotoWarning("A fotografia não pôde ser guardada neste dispositivo."));
       setError("");
     } catch {
       URL.revokeObjectURL(url);
@@ -199,6 +221,7 @@ export function Filiacao() {
       track("join_start", { referred: Boolean(referredBy) });
       const created = await registerFan({ alias: cleanAlias, rulesVersion: "v1", referredBy });
       storeFanCode(created.code);
+      if(photoBlobRef.current) void writeOwnFanPhoto(created.code,photoBlobRef.current).then(()=>setLocalPhotoWarning("")).catch(()=>setLocalPhotoWarning("A fotografia não pôde ser guardada neste dispositivo."));
       setCard(created);
       setAlias(created.alias);
       window.history.replaceState({}, "", window.location.pathname + "?fan=" + encodeURIComponent(created.code));
@@ -430,6 +453,8 @@ export function Filiacao() {
               {photo ? <canvas ref={cardCanvasRef} className="h-auto w-full" aria-label="Prévia do cartão de fã" /> : <div className="flex aspect-[9/16] items-center justify-center p-6 text-center font-mono text-xs leading-6 text-muted-foreground">A FOTOGRAFIA É OBRIGATÓRIA<br />PARA GERAR O CARTÃO.</div>}
             </div>
             <p className="mt-3 text-xs text-muted-foreground">PNG em 1080 × 1920 píxeis.</p>
+            {localPhotoWarning && <p role="status" className="text-xs text-muted-foreground">{localPhotoWarning}</p>}
+            {photo && getStoredFanCode()===card.code && <button type="button" className="mt-2 text-xs text-muted-foreground underline" onClick={()=>{photoSelectionRef.current++;void removeOwnFanPhoto(card.code).then(()=>{if(photoObjectUrlRef.current) URL.revokeObjectURL(photoObjectUrlRef.current);photoObjectUrlRef.current=null;photoBlobRef.current=null;setPhoto(null);setLocalPhotoWarning("");}).catch(()=>setLocalPhotoWarning("Não foi possível apagar a fotografia local."));}}>APAGAR FOTOGRAFIA LOCAL</button>}
             <div className="mt-4 grid gap-2">
               <button type="button" onClick={() => void downloadPng()} disabled={!photo} className="flex min-h-12 items-center justify-center gap-2 border border-blood bg-blood px-4 py-3 font-mono text-[10px] tracking-[0.14em] text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"><Download size={15} /> DESCARREGAR IMAGEM PNG</button>
               <button type="button" onClick={() => void sharePng()} disabled={!photo} className="flex min-h-12 items-center justify-center gap-2 border border-border px-4 py-3 font-mono text-[10px] tracking-[0.14em] hover:border-blood disabled:cursor-not-allowed disabled:opacity-50"><Share2 size={15} /> PARTILHAR PNG</button>

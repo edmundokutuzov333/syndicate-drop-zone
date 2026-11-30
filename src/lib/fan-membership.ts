@@ -19,6 +19,7 @@ async function rpc<T>(name: string, body: Record<string, unknown>): Promise<T> {
     method: "POST",
     headers: publicSupabaseHeaders(key, { "Content-Type": "application/json" }),
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new Error((await response.text()) || "O serviço do Sindicato está indisponível.");
   return (await response.json()) as T;

@@ -380,7 +380,7 @@ export async function getLiveMerchProducts(): Promise<LiveMerchProduct[]> {
   } catch {
     // Cached catalogue is display-only; a failed inventory read never advertises stock.
     if(lastPublishedMerch && Date.now()-lastPublishedMerch.at<=5*60_000) return lastPublishedMerch.value.map(p=>({...p,left:0,variants:p.variants.map(v=>({...v,stockTotal:0,stockReserved:0,stockSold:0}))}));
-    return import.meta.env.DEV ? STATIC_MERCH.map((item) => ({
+    return STATIC_MERCH.map((item) => ({
       id: "static-" + item.n,
       n: item.n,
       img: item.img,
@@ -388,10 +388,10 @@ export async function getLiveMerchProducts(): Promise<LiveMerchProduct[]> {
       sub: item.sub,
       spec: item.spec,
       price: item.price,
-      left: item.left,
+      left: 0,
       detail: item.detail,
-      variants: SIZES.map((size) => ({ id: "static-" + item.n + "-" + size, size, stockTotal: item.left, stockReserved: 0, stockSold: 0 })),
-    })) : [];
+      variants: [],
+    }));
   }
 }
 

@@ -37,7 +37,7 @@ export const Route = createFileRoute("/merch")({
 });
 
 type Mode = "normal" | "noturna" | "raiox";
-type Receipt = { code: string; serial: number; item: LiveMerchProduct; size: string; at: string };
+type Receipt = { code: string; serial: number | null; item: LiveMerchProduct; size: string; at: string };
 
 function Merch() {
   const [sel, setSel] = useState(0);
@@ -104,7 +104,7 @@ function Merch() {
       });
       const reference = String(row.code ?? row.reference ?? row.reservation_code ?? "").trim();
       const serialRaw = Number(row.serial_number ?? row.unit_number ?? row.number);
-      if (!reference || !Number.isSafeInteger(serialRaw) || serialRaw<=0) throw new Error("Resposta de reserva incompleta. Tenta novamente para recuperar o comprovativo.");
+      if (!reference) throw new Error("Resposta de reserva incompleta. Tenta novamente para recuperar o comprovativo.");
       pendingRequest.current=null;
       setReservedVariant(selectedVariant.id);
       printer();
@@ -112,7 +112,7 @@ function Merch() {
       track("proof_sent", { product: p.id, reference: reference });
       setReceipt({
         code: reference.toUpperCase(),
-        serial: serialRaw,
+        serial: Number.isSafeInteger(serialRaw) && serialRaw>0 ? serialRaw : null,
         item: p,
         size: size,
         at: new Date().toLocaleString("pt-PT"),
@@ -245,7 +245,7 @@ function Merch() {
                 <p>RECEPTOR: {alias || "ANÔNIMO"}</p>
                 <p>PEÇA: {receipt.item.name}</p>
                 <p>LOTE: {receipt.item.n} · TAM: {receipt.size}</p>
-                {receipt.serial > 0 && <p>UNIDADE Nº {String(receipt.serial).padStart(3, "0")}/333</p>}
+                {receipt.serial !== null && <p>UNIDADE Nº {String(receipt.serial).padStart(3, "0")}/333</p>}
                 <p className="my-2 text-center">--------------------------------</p>
                 <p className="flex justify-between font-bold"><span>TOTAL</span><span>MT {receipt.item.price.toLocaleString("pt-MZ")}</span></p>
                 <p className="my-2 text-center">--------------------------------</p>

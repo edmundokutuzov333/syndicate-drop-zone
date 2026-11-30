@@ -32,6 +32,10 @@ describe("CAMPING quality tier", () => {
     expect(pickTier({ ...desktop, isMobile: true, gpuTier: 3, reducedMotion: true }).tier).toBe("low");
   });
 
+  it("limits software rasterization to low quality even with large advertised textures",()=>{
+    expect(pickTier({...desktop,gpuTier:3,softwareRenderer:true}).tier).toBe("low");
+    expect(pickTier({...desktop,webgl2:false,softwareRenderer:true}).tier).toBe("pano");
+  });
   it("allows an explicit owner/admin override", () => {
     expect(pickTier({ ...desktop, forced: "pano" }).tier).toBe("pano");
   });

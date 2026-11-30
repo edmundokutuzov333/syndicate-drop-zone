@@ -49,7 +49,7 @@ describe("FASE 5 membership", () => {
 
   it("fails soft when public membership metrics are unavailable", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("offline", { status: 503 })));
-    await expect(getMemberCount()).resolves.toBe(0);
+    await expect(getMemberCount()).resolves.toBeNull();
     await expect(getDelegates()).resolves.toEqual([]);
   });
 });
