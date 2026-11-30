@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import selo from "@/assets/brand/sindicato-selo.png.asset.json";
 import { Projector } from "@/components/Projector";
+import { ReferenceReel } from "@/components/revelacao/ReferenceReel";
 import { RevelationMediaSurface } from "@/components/revelacao/MediaSurface";
 import { useDevelop } from "@/components/use-develop";
 import { type RevelationMedia } from "@/lib/revelacao-media";
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/revelacao")({
       { title: "Sala de Revelação — O Sindicato do Trap" },
       {
         name: "description",
-        content: "Vídeos e fotos crus das gravações do camping no Studio XOYENS.",
+        content: "Arquivo audiovisual do camping e curadoria de referências de trap.",
       },
       { property: "og:title", content: "Sala de Revelação — O Sindicato do Trap" },
       {
@@ -295,6 +296,8 @@ function Revelacao() {
           ))}
         </div>
       </section>
+
+      <ReferenceReel />
 
       {selectedIndex !== null && (
         <Projector
