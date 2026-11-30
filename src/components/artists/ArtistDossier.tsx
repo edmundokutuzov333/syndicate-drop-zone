@@ -129,27 +129,23 @@ export function ArtistDossier({ artist, channels: liveChannels }: Props) {
           </div>
           <h2 className="mt-2 font-gothic text-7xl leading-[0.78] md:text-9xl">{artist.name}</h2>
 
-          <div className="mt-8 border-y border-border py-5">
+          {artist.frase && <div className="mt-8 border-y border-border py-5">
             <p className="font-stamp text-2xl leading-tight text-foreground md:text-3xl">
               “{artist.frase}”
             </p>
-          </div>
+          </div>}
 
           <dl className="mt-6 grid grid-cols-2 gap-x-5 gap-y-5 text-[10px] tracking-widest">
-            <div>
+            {artist.role && <div>
               <dt className="text-blood">VOZ</dt>
               <dd className="mt-1 font-stamp text-sm tracking-normal">
                 {artist.role}
               </dd>
-            </div>
-            <div>
+            </div>}
+            {artist.studio && <div>
               <dt className="text-blood">SESSÃO</dt>
               <dd className="mt-1 font-stamp text-sm tracking-normal">{artist.studio}</dd>
-            </div>
-            <div>
-              <dt className="text-blood">ZONA</dt>
-              <dd className="mt-1 font-stamp text-sm tracking-normal">{artist.zona}</dd>
-            </div>
+            </div>}
             <div>
               <dt className="text-blood">EDIÇÃO</dt>
               <dd className="mt-1 font-stamp text-sm tracking-normal">{artist.edition}</dd>
@@ -158,7 +154,7 @@ export function ArtistDossier({ artist, channels: liveChannels }: Props) {
         </div>
       </section>
 
-      <section className="relative mt-24 grid gap-10 border-t border-border pt-8 md:grid-cols-[1.15fr_0.85fr] md:gap-14">
+      {(artist.bio || artist.faixas.length > 0 || artist.presence) && <section className="relative mt-24 grid gap-10 border-t border-border pt-8 md:grid-cols-[1.15fr_0.85fr] md:gap-14">
         <div>
           <p className="text-[10px] tracking-[0.28em] text-blood">PERFIL</p>
           <h2 className="mt-1 font-gothic text-5xl md:text-6xl">SOBRE O ARTISTA</h2>
@@ -168,20 +164,19 @@ export function ArtistDossier({ artist, channels: liveChannels }: Props) {
         </div>
 
         <div className="grid grid-cols-2 gap-3 self-start">
-          <InfoTag label="ZONA" value={artist.zona} />
-          <InfoTag label="FAIXAS NO CAMPING" value={artist.faixas.join(" · ")} />
-          <InfoTag label="PRESENÇA" value={artist.presence} />
+          {artist.faixas.length > 0 && <InfoTag label="FAIXAS NO CAMPING" value={artist.faixas.join(" · ")} />}
+          {artist.presence && <InfoTag label="PRESENÇA" value={artist.presence} />}
           <InfoTag label="EDIÇÃO" value={artist.edition} />
         </div>
-      </section>
+      </section>}
 
-      {channels && (
+      {channels && (channels.spotifyArtistId || channels.youtube.length > 0) && (
         <>
-          <section className="mt-24">
+          {channels.spotifyArtistId && <section className="mt-24">
             <SpotifyEmbed artistName={artist.name} spotifyArtistId={channels.spotifyArtistId} />
-          </section>
+          </section>}
 
-          <section className="mt-24">
+          {channels.youtube.length > 0 && <section className="mt-24">
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
                 <p className="text-[10px] tracking-[0.28em] text-blood">RELEASE RADAR</p>
@@ -202,9 +197,9 @@ export function ArtistDossier({ artist, channels: liveChannels }: Props) {
                 <YouTubePreview key={video.id} artistName={artist.name} video={video} />
               ))}
             </div>
-          </section>
+          </section>}
 
-          <section className="mt-24 grid gap-8 md:grid-cols-[1.1fr_0.9fr]">
+          {artist.faixas.length > 0 && <section className="mt-24 grid gap-8 md:grid-cols-[1.1fr_0.9fr]">
             <div className="border border-border bg-card p-5 md:p-7">
               <p className="text-[10px] tracking-[0.28em] text-blood">NO SINDICATO</p>
               <h2 className="mt-1 font-gothic text-5xl md:text-6xl">01 PARTICIPAÇÃO</h2>
@@ -219,7 +214,7 @@ export function ArtistDossier({ artist, channels: liveChannels }: Props) {
             <div>
               <ArtistTapePlayer title={artist.faixas[0] ?? "PRÉVIA DO CAMPING"} tape={getTapeForArtist(artist)} />
             </div>
-          </section>
+          </section>}
 
           <section className="mt-24">
             <div className="mb-6">
@@ -260,22 +255,22 @@ export function ArtistDossier({ artist, channels: liveChannels }: Props) {
                 <h2 className="mt-1 font-gothic text-5xl">ENCONTRAR O ARTISTA</h2>
               </div>
               <div className="flex flex-wrap gap-2">
-                <a
+                {channels.spotifyArtistId && <a
                   href={"https://open.spotify.com/artist/" + channels.spotifyArtistId}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 border border-border px-4 py-3 text-[10px] tracking-widest transition hover:border-blood hover:text-blood"
                 >
                   <Music2 size={14} /> SPOTIFY
-                </a>
-                <a
+                </a>}
+                {channels.youtube.length > 0 && <a
                   href={"https://www.youtube.com/results?search_query=" + encodeURIComponent(artist.name)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 border border-border px-4 py-3 text-[10px] tracking-widest transition hover:border-blood hover:text-blood"
                 >
                   <Youtube size={14} /> YOUTUBE
-                </a>
+                </a>}
               </div>
             </div>
           </section>

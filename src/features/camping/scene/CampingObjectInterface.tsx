@@ -358,7 +358,7 @@ export function CampingObjectInterface({ focusedId, onClose, onEnterRoom }: Prop
                   <div className="camping-object-dossier__body">
                     <p className="camping-object-interface__eyebrow">PERSONNEL FILE / {selectedArtist.code}</p>
                     <h4>{selectedArtist.name}</h4>
-                    <p className="camping-object-dossier__role">{selectedArtist.role} / {selectedArtist.zona}</p>
+                    {selectedArtist.role && <p className="camping-object-dossier__role">{selectedArtist.role}</p>}
                     <p>{selectedArtist.bio}</p>
                     {selectedArtist.frase && <blockquote>“{selectedArtist.frase}”</blockquote>}
                     <div className="camping-object-dossier__tags">{selectedArtist.faixas?.map((trackName) => <span key={trackName}>{trackName}</span>)}</div>

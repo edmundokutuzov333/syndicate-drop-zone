@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ARTISTS } from "@/lib/artists";
 import { getLiveArtists } from "@/lib/public-content";
 import { HalftoneCanvas } from "@/components/HalftoneCanvas";
 import { hiss } from "@/lib/sfx";
@@ -34,7 +33,7 @@ function Membros() {
         <p className="text-xs tracking-widest text-blood">1ª EDIÇÃO · 17 CONVOCADOS</p>
         <h1 className="mt-2 font-gothic text-6xl leading-[0.85] md:text-8xl">Os Convocados</h1>
         <p className="mt-5 max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
-          Arquivo completo dos 17 artistas. Cada convocado tem o seu próprio dossiê, canais oficiais e registos da edição.
+          Arquivo completo dos 17 artistas. Cada convocado tem o seu próprio dossiê.
         </p>
       </header>
 
@@ -69,7 +68,6 @@ function Membros() {
                   <span className="font-gothic text-2xl md:text-3xl">{artist.name}</span>
                   <span className="shrink-0 text-[10px] text-blood">{artist.code}</span>
                 </div>
-                <p className="mt-1 text-[9px] tracking-[0.18em] text-muted-foreground">{artist.zona}</p>
               </div>
             </Link>
           ))}

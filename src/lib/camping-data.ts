@@ -101,27 +101,17 @@ export async function getLiveCampingSessions(): Promise<CampingSessionRow[]> {
 
 export async function getLiveArtistPresence(): Promise<ArtistPresenceRow[]> {
   const artists = await getLiveArtistsForSite().catch(() => []);
-  const fallback = artists.map((artist) => ({
-    artistId: artist.id,
-    code: artist.code,
-    name: artist.name,
-    status: STATUS.includes(String(artist.status).toUpperCase() as (typeof STATUS)[number])
-      ? String(artist.status).toUpperCase()
-      : "ATIVO",
-  }));
-
   try {
     const statuses = await rows("artist_status", "?select=artist_id,status,updated_at");
-    const map = new Map(statuses.map((row) => [String(row.artist_id), text(row, ["status"], "ATIVO").toUpperCase()]));
-    return artists.map((artist) => ({
-      artistId: artist.id,
-      code: artist.code,
-      name: artist.name,
-      status: map.get(artist.id) && STATUS.includes(map.get(artist.id)! as (typeof STATUS)[number]) ? map.get(artist.id)! : "ATIVO",
-    }));
+    const map = new Map(statuses.map((row) => [String(row.artist_id), text(row, ["status"], "").toUpperCase()]));
+    return artists.flatMap((artist) => {
+      if (!artist.id) return [];
+      const status = map.get(artist.id);
+      if (!status || !STATUS.includes(status as (typeof STATUS)[number])) return [];
+      return [{ artistId: artist.id, code: artist.code, name: artist.name, status }];
+    });
   } catch {
-    // Do not invent ACTIVE presence when the production presence service is unavailable.
-    return import.meta.env.DEV ? fallback : [];
+    return [];
   }
 }
 

@@ -10,7 +10,6 @@ type Artist = {
   name: string;
   bio: string;
   frase: string;
-  zona: string;
   faixas: string[];
   role: string;
   studio: string;
@@ -75,8 +74,7 @@ function ControlRoomArtists() {
       const matchesSearch =
         !needle ||
         artist.name.toLowerCase().includes(needle) ||
-        artist.code.toLowerCase().includes(needle) ||
-        artist.zona.toLowerCase().includes(needle);
+        artist.code.toLowerCase().includes(needle);
       return matchesSearch && (filter === "all" || artist.status === filter);
     });
   }, [artists, filter, query]);
@@ -254,7 +252,6 @@ function ArtistEditor({
           <Field label="NOME ARTÍSTICO" value={form.name} onChange={(value) => setForm({ ...form, name: value })} disabled={!canEdit} />
           <Field label="SLUG" value={form.slug} onChange={(value) => setForm({ ...form, slug: value })} disabled={!canEdit} />
           <Field label="CÓDIGO SDT" value={form.code} onChange={(value) => setForm({ ...form, code: value })} disabled={!canEdit} />
-          <Field label="ZONA" value={form.zona} onChange={(value) => setForm({ ...form, zona: value })} disabled={!canEdit} />
           <Field label="FUNÇÃO" value={form.role} onChange={(value) => setForm({ ...form, role: value })} disabled={!canEdit} />
           <Field label="EDIÇÃO" value={form.edition} onChange={(value) => setForm({ ...form, edition: value })} disabled={!canEdit} />
           <Field label="PRESENÇA" value={form.presence} onChange={(value) => setForm({ ...form, presence: value })} disabled={!canEdit} />

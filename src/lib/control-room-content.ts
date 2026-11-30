@@ -21,7 +21,6 @@ function artistsRows(): Row[] {
     name: artist.name,
     bio: artist.bio,
     frase: artist.frase,
-    zona: artist.zona,
     faixas: artist.faixas,
     role: artist.role,
     studio: artist.studio,
