@@ -33,7 +33,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Hub() {
-  const { artists, tapes, merch, site, memberCount } = Route.useLoaderData();
+  const { artists, artistsUnavailable, tapes, merch, site, memberCount } = Route.useLoaderData();
   const state = useTape();
   const armed = useKey();
   const { member } = useMember();
@@ -64,7 +64,7 @@ function Hub() {
         <Hero title={site.heroTitle} subtitle={site.heroSubtitle} memberCount={memberCount} />
         <Countdown dropAt={site.dropAt} />
         <Tapes tapes={tapes} state={state} level={level} />
-        <Artistas artists={artists} />
+        <Artistas artists={artists} unavailable={artistsUnavailable} />
         <Sponsors />
         <PartnershipForm />
         <Merch merch={merch} armed={canEnterMerch(armed, { isSyndicateMember: Boolean(member) })} member={Boolean(member)} />
@@ -192,10 +192,12 @@ function formatClock(seconds: number): string {
   return String(Math.floor(safe / 60)).padStart(2, "0") + ":" + String(safe % 60).padStart(2, "0");
 }
 
-function Artistas({ artists }: { artists: typeof ARTISTS }) {
+function Artistas({ artists, unavailable }: { artists: typeof ARTISTS; unavailable?:boolean }) {
   return (
     <section className="cv-auto relative mb-24 pb-40">
       <SectionTag label="Os Convocados" />
+      {unavailable && <p role="status" className="border border-border p-4 text-sm text-muted-foreground">O arquivo de artistas está temporariamente indisponível. <Link to="/membros" className="underline">Tentar abrir o arquivo</Link>.</p>}
+      {!unavailable && !artists.length && <p className="p-4 text-sm text-muted-foreground">SEM ARTISTAS PUBLICADOS.</p>}
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
         {artists.map((artist) => (
           <Link key={artist.code} to="/membros/$slug" params={{ slug: artist.slug }} preload="intent" className="group relative aspect-[4/5] hover:border-blood">
@@ -214,7 +216,7 @@ function Merch({ merch, armed, member }: { merch: LiveMerchProduct[]; armed: boo
     <section className="cv-auto mb-12">
       <SectionTag label="Merch" to="/merch" />
       <p className={"mb-6 border p-3 text-xs " + (armed ? "border-blood text-blood" : "border-border text-muted-foreground")}>
-        {member ? "▶ SINDICALIZADO — PRÉ-RESERVA ABERTA." : armed ? "▶ CHAVE VALIDADA — LOJA ABERTA." : "■ COFRE FECHADO — ouve 10 segundos de uma prévia para abrir."}
+        {!merch.some(p=>p.left>0) ? "CATÁLOGO DISPONÍVEL — STOCK POR CONFIRMAR." : member ? "▶ SINDICALIZADO — PRÉ-RESERVA ABERTA." : armed ? "▶ CHAVE VALIDADA — LOJA ABERTA." : "■ COFRE FECHADO — ouve 10 segundos de uma prévia para abrir."}
       </p>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {merch.map((product) => (
@@ -225,7 +227,7 @@ function Merch({ merch, armed, member }: { merch: LiveMerchProduct[]; armed: boo
             </div>
             <div className="flex items-center justify-between p-3">
               <h3 className="font-stamp text-sm leading-tight">{product.name}</h3>
-              <span className="text-xs font-bold">R$ {product.price}</span>
+              <span className="text-xs font-bold">MT {product.price.toLocaleString("pt-MZ")}</span>
             </div>
           </Link>
         ))}

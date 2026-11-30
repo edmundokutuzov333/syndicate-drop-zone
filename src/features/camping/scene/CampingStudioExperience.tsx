@@ -241,7 +241,7 @@ export function CampingStudioExperience({
     setGuidedOpen((current) => !current);
   };
 
-  const showAccessFallback = Boolean(webglError) && (access.phase === "LOCKED" || access.phase === "CODE_ENTRY");
+  const showAccessFallback = Boolean(webglError) && access.phase !== "ERROR";
   const statusMessage = message || (assetState === "loading" ? "A CARREGAR O ESTÚDIO…" : null);
   const isExploring = access.phase === "EXPLORATION" || access.phase === "INTERACTION_FOCUS";
   const hasAccess = access.phase !== "LOCKED" && access.phase !== "CODE_ENTRY" && access.phase !== "ERROR";
@@ -445,7 +445,7 @@ export function CampingStudioExperience({
         </div>
       )}
 
-      {["ACCESS_GRANTED", "DOOR_OPENING", "ENTERING_STUDIO"].includes(access.phase) && (
+      {!showAccessFallback && ["ACCESS_GRANTED", "DOOR_OPENING", "ENTERING_STUDIO"].includes(access.phase) && (
         <div className="camping-studio__transition" role="status" aria-live="assertive">
           <h2>{phaseLabel[access.phase]}</h2>
           <span className="camping-studio__transition-line"><span /></span>

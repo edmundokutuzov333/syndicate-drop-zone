@@ -2660,8 +2660,7 @@ export class CampingStudioEngine {
             this.dispatch({ type: "ENTERING_STUDIO" });
           }
         });
-      },
-      (error: unknown) => {
+      }).catch((error: unknown) => {
         if (this.disposed) return;
         this.loader = null;
         const reason = error instanceof Error ? error.message : "Não foi possível verificar ou carregar o modelo 3D.";
@@ -2671,8 +2670,7 @@ export class CampingStudioEngine {
         }
         this.dispatch({ type: "LOAD_ERROR", message: "MODEL LOAD FAILED" });
         this.callbacks.onWebGLFailure(reason);
-      },
-    );
+      });
   }
 
   private async applyTierLightmaps(root: THREE.Group): Promise<void> {
@@ -2688,7 +2686,8 @@ export class CampingStudioEngine {
         // The authored AO/IBL path remains valid when an optional tier map is absent.
       }
     }));
-    if (this.disposed || !lightmaps.size) return;
+    if (this.disposed) { lightmaps.forEach(texture=>texture.dispose()); return; }
+    if (!lightmaps.size) return;
     bindLightmaps(root, lightmaps, this.renderer?.capabilities.getMaxAnisotropy() ?? 1);
     if (this.canvas) this.canvas.dataset.campingLightmapTier = String(lightmapPx);
   }

@@ -321,6 +321,7 @@ export type LiveMerchProduct = {
   left: number;
   detail: string[];
   variants: LiveMerchVariant[];
+  inventoryUnavailable?: boolean;
 };
 
 let lastPublishedMerch: {value:LiveMerchProduct[];at:number} | undefined;
@@ -379,7 +380,7 @@ export async function getLiveMerchProducts(): Promise<LiveMerchProduct[]> {
     return mapped.length ? mapped : import.meta.env.DEV ? developmentFallback() : [];
   } catch {
     // Cached catalogue is display-only; a failed inventory read never advertises stock.
-    if(lastPublishedMerch && Date.now()-lastPublishedMerch.at<=5*60_000) return lastPublishedMerch.value.map(p=>({...p,left:0,variants:p.variants.map(v=>({...v,stockTotal:0,stockReserved:0,stockSold:0}))}));
+    if(lastPublishedMerch && Date.now()-lastPublishedMerch.at<=5*60_000) return lastPublishedMerch.value.map(p=>({...p,left:0,inventoryUnavailable:true,variants:p.variants.map(v=>({...v,stockTotal:0,stockReserved:0,stockSold:0}))}));
     return STATIC_MERCH.map((item) => ({
       id: "static-" + item.n,
       n: item.n,
@@ -389,6 +390,7 @@ export async function getLiveMerchProducts(): Promise<LiveMerchProduct[]> {
       spec: item.spec,
       price: item.price,
       left: 0,
+      inventoryUnavailable:true,
       detail: item.detail,
       variants: [],
     }));
@@ -537,14 +539,14 @@ export async function getLiveSiteConfig() {
 }
 
 export async function getLiveHomeContent() {
-  const [artists, tapes, merch, site, memberCount] = await Promise.all([
-    getLiveArtistsForSite(),
+  const [artistResult, tapes, merch, site, memberCount] = await Promise.all([
+    getLiveArtistsForSite().then(artists=>({artists,artistsUnavailable:false})).catch(()=>({artists:[] as Awaited<ReturnType<typeof getLiveArtistsForSite>>,artistsUnavailable:true})),
     getLiveTapes(),
     getLiveMerchProducts(),
     getLiveSiteConfig(),
     getMemberCount(),
   ]);
-  return { artists, tapes, merch, site, memberCount };
+  return { ...artistResult, tapes, merch, site, memberCount };
 }
 
 

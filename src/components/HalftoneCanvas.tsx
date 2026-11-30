@@ -12,6 +12,19 @@ const PRESETS: Record<Mode, HalftoneOpts> = {
 };
 
 const cache = new Map<string, HTMLCanvasElement>();
+const CACHE_PIXEL_BUDGET=8_000_000;
+let cachedPixels=0;
+function cacheCanvas(key:string, canvas:HTMLCanvasElement) {
+  const previous=cache.get(key); if(previous) {cachedPixels-=previous.width*previous.height;cache.delete(key);}
+  const pixels=canvas.width*canvas.height;
+  if(pixels>CACHE_PIXEL_BUDGET) return;
+  while(cachedPixels+pixels>CACHE_PIXEL_BUDGET && cache.size) {
+    const first=cache.entries().next().value as [string,HTMLCanvasElement]|undefined;
+    if(!first)break;
+    cachedPixels-=first[1].width*first[1].height;cache.delete(first[0]);
+  }
+  cache.set(key,canvas);cachedPixels+=pixels;
+}
 
 const lite = () =>
   typeof document !== "undefined" &&
@@ -37,6 +50,8 @@ export function HalftoneCanvas({
     if (!el || !src) return;
 
     let dead = false;
+    setReady(false);
+    if(typeof IntersectionObserver==="undefined") return;
     const io = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -46,8 +61,9 @@ export function HalftoneCanvas({
           window.devicePixelRatio || 1,
           lite() ? 1 : 1.5,
         );
-        const w = Math.round(el.clientWidth * scale);
-        const h = Math.round(el.clientHeight * scale);
+        const cap = Math.min(1,1600/Math.max(1,el.clientWidth*scale,el.clientHeight*scale));
+        const w = Math.round(el.clientWidth * scale * cap);
+        const h = Math.round(el.clientHeight * scale * cap);
         if (!w || !h) return;
 
         const key = src + "|" + mode + "|" + w + "x" + h + "|" + lite();
@@ -56,7 +72,9 @@ export function HalftoneCanvas({
           if (!target || dead) return;
           target.width = canvas.width;
           target.height = canvas.height;
-          target.getContext("2d")?.drawImage(canvas, 0, 0);
+          const context=target.getContext("2d");
+          if(!context)return;
+          context.drawImage(canvas,0,0);
           setReady(true);
         };
 
@@ -78,7 +96,7 @@ export function HalftoneCanvas({
               ...PRESETS[mode],
               cell: lite() ? 8 : 5,
             });
-            cache.set(key, out);
+            cacheCanvas(key, out);
             paint(out);
           })
           .catch(() => undefined);
@@ -102,8 +120,7 @@ export function HalftoneCanvas({
       <Halftone src={src} alt={alt} mode={mode} className="h-full w-full" />
       <canvas
         ref={cv}
-        role="img"
-        aria-label={alt}
+        aria-hidden="true"
         className={cn(
           "absolute inset-0 h-full w-full transition-opacity duration-500",
           ready ? "opacity-100" : "opacity-0",

@@ -38,6 +38,7 @@ export function Projector({
   const [muted, setMuted] = useState(true);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [videoFailed,setVideoFailed] = useState(false);
   const x0 = useRef(0);
 
   const open = index !== null;
@@ -56,17 +57,21 @@ export function Projector({
     setMuted(true);
     setTime(0);
     setDuration(0);
-  }, [index]);
+    setVideoFailed(false);
+  }, [index,current?.src]);
 
   useEffect(() => {
-    if (index === null) return;
+    if (index === null || items.length < 2) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLVideoElement || event.target instanceof HTMLInputElement) return;
       if (event.key === "ArrowRight") {
+        event.preventDefault();
         onIndex((index + 1) % items.length);
         hiss(0.15);
       }
       if (event.key === "ArrowLeft") {
+        event.preventDefault();
         onIndex((index - 1 + items.length) % items.length);
         hiss(0.15);
       }
@@ -113,7 +118,7 @@ export function Projector({
       }}
       onPointerUp={(event) => {
         const dx = event.clientX - x0.current;
-        if (Math.abs(dx) < 60 || index === null) return;
+        if (Math.abs(dx) < 60 || index === null || items.length < 2 || event.target instanceof HTMLVideoElement || (event.target instanceof Element && event.target.closest("button,a,input"))) return;
         onIndex(
           (index + (dx < 0 ? 1 : -1) + items.length) % items.length,
         );
@@ -159,12 +164,14 @@ export function Projector({
                 src={current.src ?? undefined}
                 poster={current.poster}
                 controls
+                onError={()=>setVideoFailed(true)}
                 autoPlay={!lite()}
                 muted={muted}
                 playsInline
                 preload="metadata"
                 className="h-full w-full object-contain grayscale contrast-125"
               />
+              {videoFailed && <div role="alert" className="absolute inset-0 grid place-items-center bg-black/90 p-5 text-center text-white"><p>Não foi possível reproduzir este vídeo. <a className="underline" href={current.src ?? undefined} target="_blank" rel="noopener noreferrer">Abrir fonte</a></p></div>}
               <div className="pointer-events-none absolute left-3 top-3 bg-black/65 px-2 py-1 font-mono text-[8px] tracking-[0.14em] text-foreground">
                 ● REC · {displayTime}
                 {duration > 0 ? " / " + totalTime : ""}
@@ -182,6 +189,11 @@ export function Projector({
         </div>
 
         <div className="border-t border-border bg-background/95">
+          <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2 font-mono text-[10px]">
+            <button type="button" disabled={items.length<2} onClick={()=>onIndex(((index??0)-1+items.length)%items.length)} className="min-h-11 border border-border px-3 disabled:opacity-40" aria-label="Registo anterior">← ANTERIOR</button>
+            <span aria-live="polite">{(index??0)+1} / {items.length}</span>
+            <button type="button" disabled={items.length<2} onClick={()=>onIndex(((index??0)+1)%items.length)} className="min-h-11 border border-border px-3 disabled:opacity-40" aria-label="Próximo registo">SEGUINTE →</button>
+          </div>
           <div className="flex items-center justify-between gap-4 px-3 py-3">
             <div className="min-w-0">
               <p className="truncate font-mono text-[8px] tracking-[0.16em] text-blood">
