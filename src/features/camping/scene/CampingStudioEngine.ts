@@ -2804,10 +2804,8 @@ export class CampingStudioEngine {
       const replacement = materials.map((material) => {
         if (!material || !isXoyensBrandSurface(mesh.name, material.name) || !("map" in material)) return material;
         const clone = (material as THREE.MeshStandardMaterial).clone();
-        clone.map = null;
-        clone.emissiveMap = null;
+        // Retain the existing texture until its replacement is loaded.
         clone.transparent = true;
-        clone.opacity = 0;
         targets.push(clone);
         return clone;
       });

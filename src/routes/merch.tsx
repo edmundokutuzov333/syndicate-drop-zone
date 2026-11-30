@@ -58,6 +58,8 @@ function Merch() {
   const selectedVariant = p?.variants.find(v=>v.size===size);
   const variantStock = selectedVariant ? Math.max(0,selectedVariant.stockTotal-selectedVariant.stockReserved-selectedVariant.stockSold) : 0;
   const [reservedVariant,setReservedVariant] = useState<string|null>(null);
+  const pendingRequest=useRef<{key:string;fingerprint:string}|null>(null);
+  const submitting=useRef(false);
   useEffect(()=>{ if(p && !p.variants.some(v=>v.size===size)) setSize(p.variants[0]?.size ?? ""); },[p,size]);
 
   useEffect(() => {
@@ -82,12 +84,17 @@ function Merch() {
 
   const reserve = async () => {
     if (!p || !selectedVariant || variantStock<1 || reservedVariant===selectedVariant.id || reservationState === "sending" || !armed) return;
+    if (submitting.current) return;
+    submitting.current=true;
+    const fingerprint=JSON.stringify([p.id,selectedVariant.id,size,alias.trim(),p.price]);
+    if (pendingRequest.current?.fingerprint!==fingerprint) pendingRequest.current={key:crypto.randomUUID(),fingerprint};
     setReservationState("sending");
     setReservationMessage("");
     try {
       track("cart_add", { product: p.id, size: size });
       const variant = selectedVariant;
       const row = await createPublicMerchReservation({
+        requestId:pendingRequest.current.key,
         productId: p.id,
         productName: p.name,
         variantId: variant?.id ?? null,
@@ -95,12 +102,13 @@ function Merch() {
         alias,
         price: p.price,
       });
+      pendingRequest.current=null;
       setReservedVariant(selectedVariant.id);
       printer();
       const reference = String(row.code ?? row.reference ?? row.reservation_code ?? row.id ?? "RESERVA");
       const serialRaw = Number(row.serial_number ?? row.unit_number ?? row.number ?? 0);
       track("reserve", { product: p.id, size: size });
-      track("proof_sent", { product: p.id, reference: reference.slice(-10) });
+      track("proof_sent", { product: p.id, reference: reference });
       setReceipt({
         code: reference.toUpperCase(),
         serial: Number.isFinite(serialRaw) && serialRaw > 0 ? serialRaw : 0,
@@ -112,7 +120,7 @@ function Merch() {
     } catch (error) {
       setReservationState("error");
       setReservationMessage(error instanceof Error ? error.message : "Não foi possível criar a reserva.");
-    }
+    } finally { submitting.current=false; }
   };
 
   const visibleTapes = tapes.length ? tapes : import.meta.env.DEV ? TAPES : [];
@@ -124,7 +132,7 @@ function Merch() {
 
   return (
     <main className="relative mx-auto max-w-7xl px-4 pb-24 pt-12 md:px-8">
-      {!canOpen && visibleTapes.length > 0 && (
+      {!canOpen && visibleTapes.length > 0 && merch.some(item=>item.left>0) && (
         <dialog open aria-labelledby="merch-gate-title" className="fixed inset-0 z-[70] h-full w-full overflow-y-auto border-0 bg-black/95 p-4 backdrop-blur-sm md:p-8" aria-modal="true">
           <div className="mx-auto flex min-h-full max-w-4xl items-center justify-center py-12">
             <section className="w-full border-2 border-blood bg-background/95 shadow-[0_30px_100px_rgba(0,0,0,.75)]">
@@ -179,6 +187,7 @@ function Merch() {
       <p className="text-xs tracking-widest text-blood">1ª EDIÇÃO · MERCH OFICIAL</p>
       <div className="mt-2 flex items-end justify-between gap-4">
         <h1 className="font-gothic text-6xl leading-[0.85] md:text-8xl">Merch</h1>
+        {!canOpen && p && p.left>0 && !visibleTapes.length && <span className="text-xs text-muted-foreground">ÁUDIO INDISPONÍVEL · RESERVAS BLOQUEADAS</span>}
         {canOpen && <span className="border border-blood px-2 py-1 font-mono text-[9px] tracking-widest text-blood">{openedStamp ? "ABERTO" : keyLabel}</span>}
       </div>
 

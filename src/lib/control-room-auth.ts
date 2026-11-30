@@ -320,7 +320,7 @@ export async function adminQuery<T>(path: string, init: RequestInit = {}) {
 
     try {
       const rows = await publicQuery<T>(publicPath);
-      if (Array.isArray(rows) && rows.length > 0) return rows;
+      if (Array.isArray(rows)) return rows;
       const fallback = getControlRoomStaticRows(requestedTable);
       return (fallback ?? rows) as T;
     } catch {

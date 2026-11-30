@@ -18,11 +18,11 @@ type RouteSeo = {
 const STATIC_SEO: Record<string, Pick<RouteSeo, "title" | "description">> = {
   "/": {
     title: "O Sindicato do Trap — 1ª Edição",
-    description: "Camping de estúdio na XOYENS. 17 artistas, prévias cruas, merch e lançamento a 18.12.2026.",
+    description: "Camping de estúdio na BigOnze. 17 artistas, prévias cruas, merch e lançamento a 18.12.2026.",
   },
   "/camping": {
     title: "Camping — O Sindicato do Trap",
-    description: "Mapa do bunker, sessões, presença e emissão ao vivo do camping no Studio XOYENS.",
+    description: "Mapa do bunker, sessões, presença e emissão ao vivo do camping no BigOnze.",
   },
   "/membros": {
     title: "Convocados — O Sindicato do Trap",
@@ -34,7 +34,7 @@ const STATIC_SEO: Record<string, Pick<RouteSeo, "title" | "description">> = {
   },
   "/revelacao": {
     title: "Sala de Revelação — O Sindicato do Trap",
-    description: "Vídeos e fotografias cruas das gravações do camping no Studio XOYENS.",
+    description: "Vídeos e fotografias cruas das gravações do camping no BigOnze.",
   },
   "/filiar": {
     title: "Cartão de Fã — O Sindicato do Trap",
@@ -67,7 +67,7 @@ export function buildRouteSeo(pathname: string, fallbackHomeTitle?: string): Rou
       title: artist.name + " · Arquivo de Convocados — O Sindicato do Trap",
       description: "Arquivo oficial de " + artist.name + " dentro do Sindicato do Trap.",
       canonical: SITE_ORIGIN + path,
-      ogImage: artist.img || OG_IMAGE,
+      ogImage: artist.img ? new URL(artist.img,SITE_ORIGIN).href : OG_IMAGE,
       ogType: "profile",
       noIndex: false,
     };
@@ -99,7 +99,7 @@ export function musicEventJsonLd(dropAt: number) {
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: {
       "@type": "Place",
-      name: "Studio XOYENS",
+      name: "BigOnze",
       address: {
         "@type": "PostalAddress",
         addressLocality: "Maputo",
@@ -120,7 +120,7 @@ export function merchProductJsonLd(product: {
   price: number;
   left: number;
 }) {
-  const image = product.img || OG_IMAGE;
+  const image = product.img ? new URL(product.img,SITE_ORIGIN).href : OG_IMAGE;
   return {
     "@context": "https://schema.org",
     "@type": "Product",

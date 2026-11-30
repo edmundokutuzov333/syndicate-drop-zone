@@ -6,8 +6,8 @@ import { getFrequencyClock, getFrequencyListenerCount } from "@/lib/frequency-ap
 import { BackendSchemaPanel } from "@/components/control-room/BackendSchemaPanel";
 
 const TABLES = [
-  "artists","artist_releases","tapes","releases","camping_events","camping_sessions",
-  "revelation_media","gallery_items","site_flags","artist_status","live_notifications","media_assets","merch_products","merch_variants","reservations",
+  "bigonze_artists","bigonze_artist_releases","tapes","releases","camping_events","camping_sessions",
+  "bigonze_gallery_items","site_flags","bigonze_artist_status","live_notifications","media_assets","merch_products","merch_variants","reservations",
   "site_settings","site_sections","drop_campaigns","members","frequency_station","frequency_listeners","frequency_badges",
 ] as const;
 

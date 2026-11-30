@@ -42,6 +42,6 @@ export function getPublicSupabaseConfig(): PublicSupabaseConfig {
   const configuredKey = (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined)?.trim() ||
     (import.meta.env["VITE_SUPABASE_ANON_KEY"] as string | undefined)?.trim();
   const directUrl = (import.meta.env["VITE_SUPABASE_DIRECT_URL"] as string | undefined)?.trim() || DIRECT_SUPABASE_URL;
-  const directKey = DIRECT_SUPABASE_PUBLISHABLE_KEY;
+  const directKey = (import.meta.env["VITE_SUPABASE_DIRECT_PUBLISHABLE_KEY"] as string | undefined)?.trim() || DIRECT_SUPABASE_PUBLISHABLE_KEY;
   return resolvePublicSupabaseConfig({ browserHost, configuredUrl, configuredKey, directUrl, directKey });
 }

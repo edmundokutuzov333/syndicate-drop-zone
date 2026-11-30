@@ -5,7 +5,7 @@ import { REVELACAO_MEDIA } from "@/lib/revelacao-media";
 type Row = Record<string, unknown>;
 
 const CAMPING_EVENTS = [
-  { id: "01", number: "01", title: "Estúdio", description: "Os manos gravam juntos no Studio XOYENS.", status: "published" },
+  { id: "01", number: "01", title: "Estúdio", description: "Os manos gravam juntos no BigOnze.", status: "published" },
   { id: "02", number: "02", title: "Estampa ao vivo", description: "Camisetas desenhadas e estampadas na hora.", status: "published" },
   { id: "03", number: "03", title: "Visualizers", description: "Filmagem dos visuais das faixas.", status: "published" },
   { id: "04", number: "04", title: "Fotos", description: "Sessões de foto durante o camping.", status: "published" },
@@ -177,7 +177,7 @@ function siteSettingsRows(): Row[] {
   return [
     { id: "setting-hero-title", key: "hero_title", value: "O Sindicato do Trap", status: "published" },
     { id: "setting-hero-subtitle", key: "hero_subtitle", value: "A união do trap. Gravado no camping.", status: "published" },
-    { id: "setting-marquee", key: "marquee", value: "1ª EDIÇÃO ✕ 17 ARTISTAS ✕ STUDIO XOYENS ✕ 18.12.2026 ✕ TUDO OU NADA ✕ ", status: "published" },
+    { id: "setting-marquee", key: "marquee", value: "1ª EDIÇÃO ✕ 17 ARTISTAS ✕ BIGONZE ✕ 18.12.2026 ✕ TUDO OU NADA ✕ ", status: "published" },
     { id: "setting-drop-at", key: "drop_at", value: "2026-12-18T00:00:00+02:00", status: "published" },
   ];
 }
@@ -210,8 +210,10 @@ function dropRows(): Row[] {
 
 export function getControlRoomStaticRows(table: string): Row[] | null {
   switch (table) {
+    case "bigonze_artists":
     case "artists":
       return artistsRows();
+    case "bigonze_artist_releases":
     case "artist_releases":
       return artistReleaseRows();
     case "tapes":

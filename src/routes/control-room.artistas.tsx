@@ -192,7 +192,6 @@ function ArtistEditor({
       status: release.status ?? "published",
     })),
   );
-  const [removedReleaseIds, setRemovedReleaseIds] = useState<string[]>([]);
   const [status, setStatus] = useState("");
 
   const save = async () => {
@@ -200,43 +199,10 @@ function ArtistEditor({
     if (form.spotify_artist_id && !/^[A-Za-z0-9]{22}$/.test(form.spotify_artist_id)) throw new Error("ID SPOTIFY INVÁLIDO");
     if (releaseForm.some(r=>r.youtube_id && !/^[A-Za-z0-9_-]{11}$/.test(r.youtube_id))) throw new Error("ID YOUTUBE INVÁLIDO");
     setStatus("A GUARDAR...");
-    await adminQuery("/rest/v1/bigonze_artists?id=eq." + encodeURIComponent(artist.id), {
-      method: "PATCH",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify(form),
+    await adminQuery("/rest/v1/rpc/save_bigonze_artist", {
+      method:"POST",
+      body:JSON.stringify({p_artist_id:artist.id,p_profile:form,p_releases:releaseForm})
     });
-
-    for (const id of removedReleaseIds) {
-      await adminQuery("/rest/v1/bigonze_artist_releases?id=eq." + encodeURIComponent(id), {
-        method: "DELETE",
-        headers: { Prefer: "return=minimal" },
-      });
-    }
-
-    for (const release of releaseForm) {
-      const payload = {
-        artist_id: artist.id,
-        position: release.position,
-        title: release.title,
-        youtube_id: release.youtube_id || null,
-        status: release.status,
-      };
-      if (release.id) {
-        await adminQuery("/rest/v1/bigonze_artist_releases?id=eq." + encodeURIComponent(release.id), {
-          method: "PATCH",
-          headers: { Prefer: "return=minimal" },
-          body: JSON.stringify(payload),
-        });
-      } else {
-        await adminQuery("/rest/v1/bigonze_artist_releases", {
-          method: "POST",
-          headers: { Prefer: "return=minimal" },
-          body: JSON.stringify(payload),
-        });
-      }
-    }
-
-    setRemovedReleaseIds([]);
     setStatus("GUARDADO");
     await onSaved();
     window.setTimeout(() => setStatus(""), 1800);
@@ -323,7 +289,7 @@ function ArtistEditor({
                     type="button"
                     onClick={() => {
                       setReleaseForm((rows) => rows.filter((_, rowIndex) => rowIndex !== index));
-                      if (release.id) setRemovedReleaseIds((ids) => ids.includes(release.id as string) ? ids : [...ids, release.id as string]);
+
                     }}
                     className="text-white/25 hover:text-[#d71920]"
                     title="Remover lançamento"
@@ -341,6 +307,7 @@ function ArtistEditor({
             <div className="font-mono text-[10px] text-[#d71920]">{status}</div>
             <button
               type="button"
+              disabled={status === "A GUARDAR..."}
               onClick={() => save().catch((error) => setStatus(error instanceof Error ? error.message : "ERRO"))}
               className="inline-flex items-center gap-2 border border-[#d71920] bg-[#d71920] px-4 py-3 font-mono text-[10px] tracking-[0.16em] text-white transition-opacity hover:opacity-90"
             >

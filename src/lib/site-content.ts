@@ -331,7 +331,7 @@ export async function getLiveMerchProducts(): Promise<LiveMerchProduct[]> {
       getMediaAssetIndex(),
     ]);
 
-    const mapped = products.filter(isPublic).sort((a,b)=>orderValue(a,0)-orderValue(b,0)).map((row, index) => {
+    const mapped = products.filter(row => isPublic(row) && String(row.slug ?? "").startsWith("bigonze-")).sort((a,b)=>orderValue(a,0)-orderValue(b,0)).map((row, index) => {
       const id = stringValue(row, ["id", "uuid", "product_id"], String(index + 1));
       const productVariants = variants
         .filter((variant) => variant.status === "active" && String(value(variant, ["product_id", "merch_product_id", "parent_id"]) ?? "") === id)
@@ -543,6 +543,7 @@ export async function getLiveHomeContent() {
 
 
 export async function createPublicMerchReservation(input: {
+  requestId?: string;
   productId: string;
   productName: string;
   variantId?: string | null;
@@ -553,10 +554,11 @@ export async function createPublicMerchReservation(input: {
   const cfg = config();
   if (!cfg) throw new Error("O serviço de reservas não está configurado.");
 
-  const response = await fetch(cfg.url + "/rest/v1/rpc/create_public_merch_reservation", {
+  const response = await fetch(cfg.url + "/rest/v1/rpc/" + (input.requestId ? "reserve_bigonze_unit" : "create_public_merch_reservation"), {
     method: "POST",
     headers: publicSupabaseHeaders(cfg.key, { "Content-Type": "application/json" }),
     body: JSON.stringify({
+      ...(input.requestId ? {p_request_id:input.requestId} : {}),
       p_product_id: input.productId,
       p_product_name: input.productName,
       p_variant_id: input.variantId ?? null,

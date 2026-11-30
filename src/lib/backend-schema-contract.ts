@@ -19,6 +19,10 @@ export type BackendTableContract = {
 };
 
 export const BACKEND_TABLES: readonly BackendTableContract[] = [
+  { name: "bigonze_artists", area: "ARTISTAS", access: "public" },
+  { name: "bigonze_artist_releases", area: "ARTISTAS", access: "public" },
+  { name: "bigonze_artist_status", area: "CAMPING", access: "public" },
+  { name: "bigonze_gallery_items", area: "MEDIA", access: "public" },
   { name: "artists", area: "ARTISTAS", access: "public" },
   { name: "artist_releases", area: "ARTISTAS", access: "public" },
   { name: "artist_socials", area: "ARTISTAS", access: "public" },
@@ -62,6 +66,10 @@ export const BACKEND_TABLES: readonly BackendTableContract[] = [
  * Private tables are still classified as restricted when no authorised access token is present.
  */
 export const REQUIRED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  bigonze_artists: ["id","slug","code","name","spotify_artist_id","photo_url","status","position"],
+  bigonze_artist_releases: ["id","artist_id","position","title","youtube_id","status"],
+  bigonze_artist_status: ["artist_id","status","updated_at"],
+  bigonze_gallery_items: ["id","slug","url","youtube_id","external_reference","reference_day","status","position"],
   artists: ["id", "slug", "code", "name", "bio", "frase", "zona", "faixas", "role", "studio", "edition", "presence", "spotify_artist_id", "photo_url", "status", "position"],
   artist_releases: ["id", "artist_id", "position", "title", "youtube_id", "spotify_url", "status"],
   artist_socials: ["id", "artist_id", "platform", "url", "position", "status"],

@@ -145,7 +145,7 @@ export function Projector({
             <iframe
               key={current.youtubeId}
               title="Vídeo do arquivo"
-              src={"https://www.youtube-nocookie.com/embed/" + encodeURIComponent(current.youtubeId) + "?rel=0&autoplay=1"}
+              src={"https://www.youtube-nocookie.com/embed/" + encodeURIComponent(current.youtubeId) + "?rel=0&autoplay=" + (lite() ? "0" : "1")}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
