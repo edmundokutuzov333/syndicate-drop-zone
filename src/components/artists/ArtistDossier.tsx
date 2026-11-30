@@ -183,7 +183,7 @@ export function ArtistDossier({ artist, channels: liveChannels }: Props) {
                 <h2 className="mt-1 font-gothic text-5xl md:text-6xl">ÚLTIMOS LANÇAMENTOS</h2>
               </div>
               <a
-                href={"https://www.youtube.com/results?search_query=" + encodeURIComponent(artist.name)}
+                href={"https://www.youtube.com/watch?v=" + channels.youtube[0]?.youtubeId}
                 target="_blank"
                 rel="noreferrer"
                 className="hidden items-center gap-1 text-[10px] tracking-widest text-muted-foreground hover:text-blood md:flex"
@@ -222,10 +222,10 @@ export function ArtistDossier({ artist, channels: liveChannels }: Props) {
               <h2 className="mt-1 font-gothic text-5xl md:text-6xl">ARQUIVO DO ARTISTA</h2>
             </div>
             <div className="grid gap-5 md:grid-cols-4">
-              <ArchiveCard title="FOTO DE CAMPING" index="01">
+              <ArchiveCard title="RETRATO DO ARTISTA" index="01">
                 <Halftone src={artist.img} alt={artist.name} className="aspect-[4/3] h-auto" />
               </ArchiveCard>
-              <ArchiveCard title="STUDIO SESSION" index="02">
+              <ArchiveCard title="VÍDEO DO ARTISTA" index="02">
                 {channels.youtube[0] && (
                   <img
                     src={"https://i.ytimg.com/vi/" + channels.youtube[0].youtubeId + "/hqdefault.jpg"}
@@ -240,11 +240,11 @@ export function ArtistDossier({ artist, channels: liveChannels }: Props) {
                   {artist.code}<br />ARQUIVO DE CONVOCADOS
                 </div>
               </ArchiveCard>
-              <ArchiveCard title={artist.faixas[0] ?? "CAMPING"} index="04">
+              {artist.faixas.length > 0 && <ArchiveCard title={artist.faixas[0]!} index="04">
                 <div className="flex aspect-[4/3] items-center justify-center bg-background p-5 text-center">
                   <Play size={30} fill="currentColor" />
                 </div>
-              </ArchiveCard>
+              </ArchiveCard>}
             </div>
           </section>
 
@@ -264,7 +264,7 @@ export function ArtistDossier({ artist, channels: liveChannels }: Props) {
                   <Music2 size={14} /> SPOTIFY
                 </a>}
                 {channels.youtube.length > 0 && <a
-                  href={"https://www.youtube.com/results?search_query=" + encodeURIComponent(artist.name)}
+                  href={"https://www.youtube.com/watch?v=" + channels.youtube[0]?.youtubeId}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 border border-border px-4 py-3 text-[10px] tracking-widest transition hover:border-blood hover:text-blood"
