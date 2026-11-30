@@ -14,6 +14,8 @@ export type RevelationMedia = {
   poster?: string;
   youtubeId?: string;
   externalReference?: boolean;
+  /** Editorial programme, not a recording date. */
+  referenceDay?: number;
   alt: string;
   caption?: string;
   tag?: string;

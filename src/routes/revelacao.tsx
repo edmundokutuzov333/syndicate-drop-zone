@@ -97,7 +97,7 @@ function GalleryItem({
         <div className="relative flex items-center justify-between gap-3 border-t-2 border-background bg-foreground px-2 py-2 text-background">
           <div className="min-w-0">
             <p className="truncate font-mono text-[7px] tracking-[0.14em]">
-              {item.externalReference ? "REFERÊNCIA EXTERNA" : "REC " + (item.timecode || "00:00") + " · DIA " + String(item.day ?? 1).padStart(2, "0")} · {item.tag || item.roll || "REVELAÇÃO"}
+              {item.externalReference ? "REFERÊNCIA EXTERNA · PROGRAMA " + String(item.referenceDay ?? 1).padStart(2, "0") : "REC " + (item.timecode || "00:00") + " · DIA " + String(item.day ?? 1).padStart(2, "0")} · {item.tag || item.roll || "REVELAÇÃO"}
             </p>
             <p className="mt-1 truncate font-stamp text-[10px] uppercase">
               {ready ? item.caption || item.alt : "ARQUIVO RESERVADO"}
@@ -147,7 +147,7 @@ function Revelacao() {
         activeRoll === "TODOS" || (item.roll || item.tag || "") === activeRoll;
       const dayMatch =
         activeDay === "TODOS" ||
-        (!item.externalReference && String(item.day ?? 1).padStart(2, "0") === activeDay);
+        String(item.externalReference ? item.referenceDay ?? 0 : item.day ?? 1).padStart(2, "0") === activeDay;
       return rollMatch && dayMatch;
     });
   }, [activeDay, activeRoll, mediaItems]);
@@ -262,6 +262,7 @@ function Revelacao() {
             ))}
           </div>
 
+          <p className="mt-3 font-mono text-[8px] tracking-wide text-muted-foreground">Os dias organizam a curadoria externa por programa de visualização.</p>
           <div className="mt-2 flex gap-1 overflow-x-auto pb-1">
             {DAYS.map((day) => (
               <button
