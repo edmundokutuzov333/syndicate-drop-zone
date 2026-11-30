@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "phase": 9,
+  "commit": "acacb9688603bf07e8a905818dd6377126c64634",
+  "builtAt": "2026-11-30T07:18:21.434Z",
+  "files": [
+    {
+      "role": "visual",
+      "tier": "high",
+      "path": "models/camping/xoyens-studio.high.75ccb142.glb",
+      "sha256": "75ccb142190ef029df6db47e69943b0e3d62a014a0a0dee81bf8bc02543e5c92",
+      "bytes": 4138788,
+      "meshes": 56,
+      "primitives": 64,
+      "triangles": 203640,
+      "materials": 27,
+      "embeddedImages": 8
+    },
+    {
+      "role": "visual",
+      "tier": "mid",
+      "path": "models/camping/xoyens-studio.mid.28b14c96.glb",
+      "sha256": "28b14c965db5dfd2c384f6dfbba917f24c03161ff8bf34cd04318f210f561271",
+      "bytes": 2681296,
+      "meshes": 56,
+      "primitives": 64,
+      "triangles": 133534,
+      "materials": 27,
+      "embeddedImages": 8
+    },
+    {
+      "role": "visual",
+      "tier": "low",
+      "path": "models/camping/xoyens-studio.low.a4847f35.glb",
+      "sha256": "a4847f35b6efbce8b06ded6e5574d86cb63e7307b935633298ad1444af4eabd9",
+      "bytes": 2142952,
+      "meshes": 56,
+      "primitives": 64,
+      "triangles": 119596,
+      "materials": 27,
+      "embeddedImages": 8
+    }
+  ],
+  "legacy": {
+    "publicStatus": "not-published"
+  }
+}

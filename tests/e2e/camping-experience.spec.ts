@@ -5,10 +5,11 @@ test("public CAMPING serves the promoted manifest and no legacy GLB", async ({ r
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.schema).toBe(1);
-  expect(Number(manifest.phase)).toBeGreaterThanOrEqual(14);
+  expect(Number(manifest.phase)).toBe(9);
   expect(manifest.files).toEqual(expect.arrayContaining([
     expect.objectContaining({ role: "visual", tier: "high" }),
-    expect.objectContaining({ role: "collider", tier: "canonical" }),
+    expect.objectContaining({ role: "visual", tier: "mid" }),
+    expect.objectContaining({ role: "visual", tier: "low" }),
   ]));
   for (const record of manifest.files) {
     const response = await request.get("/" + String(record.path).replace(/^\/+/, ""), { headers: { "cache-control": "no-cache" } });

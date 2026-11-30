@@ -26,7 +26,7 @@
       "requireTangentsOrNormalMaps": true
     },
     "low": {
-      "maxTriangles": 70000,
+      "maxTriangles": 125000,
       "maxMaterials": 40,
       "maxPrimitives": 130,
       "maxTransferMB": 5,

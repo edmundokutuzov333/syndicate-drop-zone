@@ -41,8 +41,10 @@ env:
 jobs:
   build:
     name: Build, reopen and certify Blender delivery
-    # The publish job commits its own generated model/metadata. Do not loop on that bot commit.
-    if: github.actor != 'github-actions[bot]'
+    # The publish job skips commits that publish an already built reference-photo studio;
+    # otherwise the historical metric scene could replace the supplied reference asset.
+    # Bot model commits also must not loop back into this release build.
+    if: github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[photo-studio-publish]')
     runs-on: ubuntu-24.04
     # Phase 13 is a real CPU Cycles bake at 4096 px / 2048 samples. The
     # timeout covers the required computation; acceptance budgets remain in

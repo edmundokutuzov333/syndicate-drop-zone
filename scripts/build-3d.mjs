@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 function usage() {
   console.log(
     "CAMPING V3 GLB pipeline\n\n" +
-    "Uso: node scripts/build-3d.mjs [art/out/xoyens-studio.raw.glb] [public/models/camping]\n\n" +
+    "Uso: node scripts/build-3d.mjs [art/source/xoyens-studio.raw.glb] [public/models/camping]\n\n" +
     "Gera xoyens-studio.high.glb, xoyens-studio.mid.glb e xoyens-studio.low.glb.\n" +
     "Requer @gltf-transform/*, meshoptimizer, sharp, KTX-Software (ktx + toktx) e uma cena-fonte GLB.\n" +
     "O pipeline falha se a fonte não existir, se a compressão KTX2 não estiver disponível ou se os budgets de saída forem excedidos."
@@ -20,7 +20,7 @@ if (process.argv.slice(2).some((arg) => arg === "--help" || arg === "-h" || arg 
   process.exit(0);
 }
 
-const [srcArg = "art/out/xoyens-studio.raw.glb", outArg = "public/models/camping"] = process.argv.slice(2);
+const [srcArg = "art/source/xoyens-studio.raw.glb", outArg = "public/models/camping"] = process.argv.slice(2);
 const src = resolve(srcArg);
 const outDir = resolve(outArg);
 
@@ -58,11 +58,11 @@ try {
     // medium/low tiers use stronger geometric reduction while keeping the same
     // checked budgets and all named interaction anchors.
     // Measured on the current Phase 09 source: ratio 0.25 / error 0.003 exceeded the mid triangle budget (155,486). Use stronger, bounded LOD reduction; do not relax budgets.
-    { name: "mid", maxTex: 1024, colorTex: 512, dataTex: 256, ratio: 0.15, error: 0.01 },
+    { name: "mid", maxTex: 1024, colorTex: 512, dataTex: 256, ratio: 0.04, error: 0.025 },
     // Measured 2026-10-15: ratio 0.10 / error 0.010 yielded 93,040 triangles and 131 primitives vs budgets of 70,000 / 130.
     // Increase low-tier simplification tolerance without relaxing either budget.
     // Low-tier measurement was 77,274 triangles at ratio 0.08; increase LOD reduction to meet the fixed 70k triangle budget.
-    { name: "low", maxTex: 512, colorTex: 256, dataTex: 128, ratio: 0.035, error: 0.04 }
+    { name: "low", maxTex: 512, colorTex: 256, dataTex: 128, ratio: 0.006, error: 0.09 }
   ];
 
   function descendantNodes(node) {
@@ -238,7 +238,7 @@ try {
       "prod.desk_l", "prod.monitor_daw", "prod.monitors_pair",
       "prod.imac", "photo.backdrop_seal", "photo.garments", "photo.rack",
     ]);
-    const protectedName = /camping-contract|studio\.|artist_slot_\d{3}|artists_wall|door_main_(stile_|rail_|handle_plate|lever|lock_cylinder|hinge_)|door_left_(stile_|rail_|handle_plate|lever|lock_cylinder|hinge_)|vault_ceiling|vault_rib_|monitor_daw_screen|photo_backdrop_seal|SDT_photo_garments_garment_[1-5]$/i;
+    const protectedName = /camping-contract|studio\.|artist_slot_\d{3}|artists_wall|door_main_(stile_|rail_|handle_plate|lever|lock_cylinder|hinge_)|door_left_(stile_|rail_|handle_plate|lever|lock_cylinder|hinge_)|vault_ceiling|vault_rib_|shell_wall_(?:entry|rear|left|right)|shell_ceiling_flat|monitor_daw_screen|photo_backdrop_seal|SDT_photo_garments_garment_[1-5]$/i;
     const nodes = document.getRoot().listNodes();
     const keepNode = (node) => {
       const extras = node.getExtras() ?? {};

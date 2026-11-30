@@ -1,12 +1,13 @@
 # CAMPING V3 editable source
 
-The Scene Bible at docs/camping-v3/scene-bible.json is the source of metric dimensions, elements, materials, placement anchors, interactions and assembly rules.
+The current Camping web scene is built from the photo-reconstructed GLB at `art/source/xoyens-studio.raw.glb`. Earlier metric-scene files remain historical. The supplied editable Blender project is delivered as a companion source asset.
 
 ## Build
 
 Run npm run 3d:blend from the repository root after installing the pinned toolchain with npm run 3d:toolchain:install.
 
-- art/xoyens-studio.blend: editable Blender source, intended for Git LFS once generated and verified.
+- art/xoyens-studio.blend: historical metric-scene source. It is not used to build the current photo-reconstructed Camping model.
+- art/source/xoyens-studio.raw.glb: verified raw export of the supplied Blender reconstruction; tracked so the optimized tiers can be rebuilt.
 - art/xoyens-studio.report.json: deterministic build metrics and contract summary.
 - art/out/xoyens-studio.raw.glb: intermediate export used only to check glTF extras and UV channels. It is not the final compressed runtime asset.
 

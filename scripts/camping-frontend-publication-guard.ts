@@ -10,7 +10,7 @@ const REQUIRED_EXTENSIONS = ["KHR_texture_basisu", "EXT_meshopt_compression"];
 type Primitive = { attributes?: Record<string, number>; indices?: number; mode?: number };
 type Node = { name?: string; mesh?: number; extras?: Record<string, unknown> };
 type Glb = {
-  asset?: { version?: string }; accessors?: Array<{ count?: number }>;
+  asset?: { version?: string; extras?: { campingSceneModel?: string } }; accessors?: Array<{ count?: number }>;
   meshes?: Array<{ primitives?: Primitive[] }>; nodes?: Node[];
   materials?: Array<{ name?: string; normalTexture?: unknown }>;
   images?: Array<{ mimeType?: string; bufferView?: number }>;
@@ -54,7 +54,7 @@ export function verifyCampingFrontendPublication(root = process.cwd()): void {
   const bytes = readFileSync(modelPath), metadata = JSON.parse(readFileSync(metadataPath, "utf8"));
   if (bytes.length > MAX_BYTES) throw new Error("reference studio GLB exceeds the 16 MiB web transfer budget");
   if (metadata.version !== 3 || metadata.phase !== 9 || metadata.productionPhase !== 9 || metadata.surfacePhase !== 7 ||
-      metadata.status !== "blender-v3-published" || metadata.assetType !== "single-room-reference-studio" ||
+      metadata.status !== "blender-v3-published" || metadata.assetType !== "single-room-reference-studio" || metadata.reconstruction !== "photo-reference-v1" ||
       metadata.model !== "/models/camping/xoyens-studio.glb") throw new Error("studio metadata is stale or does not describe the single-room reference model");
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   if (metadata.geometry?.sha256 !== sha256 || metadata.frontendDelivery?.sha256 !== sha256 ||
@@ -72,16 +72,19 @@ export function verifyCampingFrontendPublication(root = process.cwd()): void {
   if (!compressedViews.length || compressedViews.some((view) => !view.extensions?.EXT_meshopt_compression)) throw new Error("studio vertex/index buffers are not all meshopt compressed");
   if (!gltf.buffers?.some((buffer) => buffer.extensions?.EXT_meshopt_compression?.fallback === true && !buffer.uri)) throw new Error("meshopt placeholder buffer is missing");
 
-  const nodes = gltf.nodes ?? [], meshNode = (name: string) => nodes.some((node) => node.name === name && Number.isInteger(node.mesh));
-  for (const name of ["SDT_shell_wall_entry", "SDT_shell_wall_rear", "SDT_shell_wall_left", "SDT_shell_wall_right", "SDT_shell_ceiling_flat", "SDT_shell_door_main", "studio.parquet", "studio.imac-screen"]) {
-    if (!meshNode(name)) throw new Error("reference studio is missing real mesh " + name);
+  if (gltf.asset?.extras?.campingSceneModel !== "studio-photo-reconstruction-v1") throw new Error("GLB does not identify the photo-reconstructed studio generation");
+  const nodes = gltf.nodes ?? [], nodeNames = new Set(nodes.map((node) => node.name ?? ""));
+  for (const name of ["studio.parquet", "SDT_shell_wall_entry", "SDT_shell_wall_rear", "SDT_shell_wall_left", "SDT_shell_wall_right", "SDT_shell_ceiling_flat", "studio.imac-screen"]) {
+    if (!nodeNames.has(name)) throw new Error("reference studio is missing required node " + name);
   }
   const interactions = new Set(nodes.map((node) => node.extras?.interactionId).filter((id): id is string => typeof id === "string"));
-  for (const id of ["studio.imac", "studio.merch-rack", "studio.photo-backdrop", "studio.production-desk", "studio.chair", "studio.light-switch", "studio.red-switch"]) {
+  for (const id of ["studio.imac", "studio.artists-wall", "studio.audio-system", "studio.merch-rack", "studio.photo-backdrop", "studio.production-desk", "studio.chair", "studio.light-switch", "studio.red-switch", "studio.inner-door"]) {
     if (!interactions.has(id)) throw new Error("studio is missing clickable interaction " + id);
   }
-  if (!(gltf.materials ?? []).some((material) => /cotton.*jersey|jersey.*cotton/i.test(material.name ?? "") && material.normalTexture)) throw new Error("real cotton jersey material is missing its normal map");
-  if (metadata.designConstraints?.oneRoom !== true || metadata.designConstraints?.ceiling !== "flat horizontal wood ceiling") throw new Error("reference constraints for the single room and flat ceiling are missing");
+  const artistSlots = new Set(nodes.flatMap((node) => [node.name, node.extras?.interactionId]).filter((value): value is string => typeof value === "string").map((value) => /^studio\.artist-slot-(\d{3})$/.exec(value)?.[1]).filter(Boolean));
+  if (artistSlots.size !== 17) throw new Error("studio must retain 17 artist slots");
+  if (!(gltf.materials ?? []).some((material) => material.normalTexture)) throw new Error("studio PBR relief texture is missing");
+  if (metadata.designConstraints?.oneRoom !== true || metadata.designConstraints?.ceiling !== "flat horizontal caniço on timber beams") throw new Error("reference constraints for the single room and flat caniço ceiling are missing");
   const actual = geometryCounts(gltf);
   for (const [key, value] of Object.entries(actual)) if (metadata.geometry?.[key] !== value) throw new Error(`metadata geometry.${key} mismatch: expected ${value}, found ${metadata.geometry?.[key]}`);
   console.info("[CAMPING publication gate] verified single-room studio", JSON.stringify({ url: metadata.model, bytes: statSync(modelPath).size, sha256, ...actual, compressedViews: compressedViews.length, ktx2Textures: images.length }));

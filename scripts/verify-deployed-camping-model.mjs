@@ -119,6 +119,21 @@ async function verifyPublishedAsset(metadata) {
   if (missingSlots.length) throw new Error("served GLB is missing artist slot contracts: " + missingSlots.join(", "));
   if (slotContracts.has("studio.artist-slot-018")) throw new Error("unexpected artist slot 018 is present");
 
+  if (gltf.asset?.extras?.campingSceneModel === "studio-photo-reconstruction-v1") {
+    const nodes = gltf.nodes ?? [];
+    const names = new Set(nodes.map((node) => node.name ?? ""));
+    for (const name of ["studio.parquet", "SDT_shell_wall_entry", "SDT_shell_wall_rear", "SDT_shell_wall_left", "SDT_shell_wall_right", "SDT_shell_ceiling_flat"]) {
+      if (!names.has(name)) throw new Error("served photo studio is missing required interior node " + name);
+    }
+    const primitives = (gltf.meshes ?? []).flatMap((mesh) => mesh.primitives ?? []);
+    const uv1Count = primitives.filter((primitive) => primitive.attributes?.TEXCOORD_1 !== undefined).length;
+    if (!primitives.length || primitives.some((primitive) => primitive.material === undefined || primitive.attributes?.TEXCOORD_0 === undefined) || uv1Count < primitives.length * 0.8) throw new Error("served photo studio has invalid material or UV data");
+    if (!(gltf.materials ?? []).some((material) => material.normalTexture)) throw new Error("served photo studio is missing its relief texture");
+    const actual = { meshes: (gltf.meshes ?? []).length, primitives: primitives.length, triangles: countTriangles(gltf), materials: (gltf.materials ?? []).length, embeddedImages: (gltf.images ?? []).length };
+    for (const [key, value] of Object.entries(actual)) if (metadata.geometry?.[key] !== value) throw new Error("served photo studio geometry." + key + " differs from metadata");
+    return { model: "studio-photo-reconstruction-v1", phase: metadata.phase, bytes: bytes.length, sha256, ...actual, interactions: interactionIds.size, artistSlots: requiredSlots.length, extensions: [...extensions] };
+  }
+
   const findPhaseNode = (elementId, namePattern) =>
     (gltf.nodes ?? []).find(node => node.extras?.elementId === elementId && node.extras?.surfacePhase === 7) ??
     (gltf.nodes ?? []).find(node => namePattern.test(String(node.name ?? "")) && node.extras?.surfacePhase === 7);

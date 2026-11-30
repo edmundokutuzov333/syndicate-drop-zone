@@ -18,6 +18,27 @@ while (offset + 8 <= bytes.length) {
 }
 if (!json) throw new Error("GLB has no JSON chunk");
 const bible = JSON.parse(readFileSync(biblePath, "utf8"));
+if (json.asset?.extras?.campingSceneModel === "studio-photo-reconstruction-v1") {
+  const nodes = json.nodes ?? [];
+  const nodeNames = new Set(nodes.map((node) => node.name ?? ""));
+  const requiredNodes = ["studio.parquet", "SDT_shell_wall_entry", "SDT_shell_wall_rear", "SDT_shell_wall_left", "SDT_shell_wall_right", "SDT_shell_ceiling_flat"];
+  const missingNodes = requiredNodes.filter((name) => !nodeNames.has(name));
+  if (missingNodes.length) throw new Error("Photo studio shell contract failed: " + missingNodes.join(", "));
+  const ids = new Set(nodes.map((node) => node.extras?.interactionId).filter((id) => typeof id === "string"));
+  const requiredIds = ["studio.imac", "studio.artists-wall", "studio.audio-system", "studio.merch-rack", "studio.photo-backdrop", "studio.production-desk", "studio.chair", "studio.light-switch", "studio.red-switch", "studio.inner-door"];
+  const missingIds = requiredIds.filter((id) => !ids.has(id));
+  if (missingIds.length) throw new Error("Photo studio interaction contract failed: " + missingIds.join(", "));
+  const slots = new Set(nodes.flatMap((node) => [node.name, node.extras?.interactionId]).filter((value) => typeof value === "string").map((value) => /^studio\.artist-slot-(\d{3})$/.exec(value)?.[1]).filter(Boolean));
+  if (slots.size !== 17) throw new Error("Photo studio must retain 17 artist interaction slots; found " + slots.size);
+  const primitives = (json.meshes ?? []).flatMap((mesh) => mesh.primitives ?? []);
+  const uv1Count = primitives.filter((primitive) => primitive.attributes?.TEXCOORD_1 !== undefined).length;
+  if (!primitives.length || primitives.some((primitive) => primitive.material === undefined || primitive.attributes?.TEXCOORD_0 === undefined) || uv1Count < primitives.length * 0.8) throw new Error("Photo studio primitives must retain materials, UV0, and UV1 on at least 80% of primitives");
+  const extensions = new Set(json.extensionsUsed ?? []);
+  if (frontendOptimized && (!extensions.has("KHR_texture_basisu") || !extensions.has("EXT_meshopt_compression"))) throw new Error("Optimized photo studio is missing KTX2 or Meshopt compression");
+  console.log(JSON.stringify({ file: glbPath, model: "studio-photo-reconstruction-v1", nodes: nodes.length, primitives: primitives.length, materials: json.materials?.length ?? 0, interactions: ids.size, artistSlots: slots.size, extensionsUsed: [...extensions] }, null, 2));
+  process.exit(0);
+}
+
 if (frontendOptimized) {
   const extensions = new Set(json.extensionsUsed ?? []);
   const required = ["KHR_texture_basisu", "EXT_meshopt_compression"];

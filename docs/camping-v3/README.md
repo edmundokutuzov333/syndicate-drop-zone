@@ -4,29 +4,33 @@ This directory records the supplied Studio 3D kit as a compatibility layer on to
 
 ## Active in the current renderer
 
+- The canonical Camping GLB now reproduces the supplied creative-studio reference image. It opens to the interior, uses the flat caniço roof, and retains the existing first-person controller, access flow, collisions, scene navigation and interactive panels.
+- The canonical/high model is verified as GLB 2.0 with KTX2/Basis textures, Meshopt compression, UV0/UV1, PBR normal maps, 62 draw primitives, and all 17 artist slots. Mid/low tiers are published through the public model manifest.
+- The source Blender project accompanies this delivery; the repository also stores its raw export at `art/source/xoyens-studio.raw.glb` and the optimized, hash-addressed web tiers.
+
+
 - CampingStudioEngine keeps the current GLB, camera controller, collisions, 808 access reducer, room transitions, branded assets, portrait binding, and all userData.interactionId contracts.
 - A live CanvasTexture now replaces the visual content of the existing studio.imac-screen mesh. Its track title is read from the existing frequency singleton. The movement on screen is an interface animation, not a claim that the browser measured live audio amplitude.
 - Dynamic resolution uses frame interval feedback and hysteresis. It changes only render resolution scale, not the selected quality profile, device tier, input controls, shadows or materials. This keeps the project's single-profile behaviour while providing a measured response to sustained frame pressure.
 - The 54-element Scene Bible now includes a metricPlan for the 7.6 × 5.6 m target enclosure, human-scale anchors, explicit wall/door closure and assembly rules. Performance targets are checked by npm run validate:camping-scene.
-- The no-dependency GLB audit is available as npm run audit:camping-glb. It is deliberately not a CI gate yet because the current published GLB has not been baked, exported and verified against the KTX2, UV1 lightmap and Meshopt requirements in this kit.
+- The no-dependency GLB audit is a CI gate. It checks the published high tier against the current draw, geometry, texture and compression budgets.
 - The deterministic geometry, photometry, lightmap budget, impulse response and panorama comparison helpers have unit tests in v3.test.ts.
 - PBR policies now distinguish the semi-polished parquet from wood furniture, keep plaster/fabric matte and reduce reflections on screens and official print.
 
 ## Deliberately not activated from the kit
 
-The kit contains no Blender source scene, replacement GLB variants, KTX2 lightmaps, Basis transcoder files, or baked texture atlases. The existing published GLB is the only complete scene asset. Therefore the original Blender build/bake pipeline cannot currently produce the promised high/mid/low assets and must not replace the production GLB.
+The canonical asset is now the photo-reconstructed reference room. It uses UV1 for future lightmap work but contains no baked lightmap atlases. Earlier Phase 07–09 room recipes and scene-bible measurements are historical design records; the active production contract is the supplied reference geometry, flat roof, current interactions, and optimized GLB budgets.
 
-The kit's alternate runtime loader still expects missing high/mid/low GLBs. Phase 02 now declares pinned postprocessing, n8ao and three-mesh-bvh packages, but they are not activated in the production renderer or controller. Basis transcoder files are generated into public/basis from the installed Three.js package during development and builds. The alternate walk controller would replace the existing collision/controller implementation, and its automatic quality-tier selector conflicts with this project's requirement to avoid choosing graphics configurations per device. These features remain disabled until their respective phase is tested.
+The active Camping loader uses the published visual tiers listed in `public/models/camping/manifest.json`. Phase 02 now declares pinned postprocessing, n8ao and three-mesh-bvh packages, but they are not activated in the production renderer or controller. Basis transcoder files are generated into public/basis from the installed Three.js package during development and builds. The alternate walk controller would replace the existing collision/controller implementation, and its the model tier selector remains bounded by the model manifest and tested GLB budgets. These features remain disabled until their respective phase is tested.
 
 Planar reflections, volumetric cones, dust particles and spatialized room audio are not switched on automatically. They need a camera/asset-aligned lighting pass and real browser validation; enabling them without the scene source would risk floor z-fighting, incorrectly directed beams, invented spatial audio behaviour or excess GPU cost.
 
 ## Steps needed for full asset-level rebuild
 
-1. Add the licensed/source .blend scene that corresponds to the published Xoyens studio.
-2. Verify object transforms and camera pose against the original 1774×887 panorama in Blender.
-3. Bake and include the per-zone lightmaps plus KTX2/Basis support, or choose an installed and tested alternative.
-4. Export and inspect replacement GLB variants with the kit's budget checker before changing the single live GLB path.
-5. Run the actual desktop and mobile screenshot/runtime tests, with all 17 real portraits and brand assets loading.
+1. Keep the Blender source deliverable alongside the repository-owned raw GLB.
+2. Rebuild tiers with `bash scripts/3d/build-frontend-model.sh` and verify all budgets before publication.
+3. Run browser interaction, camera entry, collision and mobile-tier checks against the deployed commit.
+4. Keep all 17 backend artist slots and the studio's flat roof in future revisions.
 
 No database/schema changes are required by this visual integration.
 
