@@ -119,7 +119,7 @@ export function drawCard(canvas: HTMLCanvasElement, data: CardData): void {
   ctx.fillText("TUDO OU NADA.", 80, 1610);
   ctx.fillStyle = FG;
   ctx.font = "24px 'Space Mono', monospace";
-  ctx.fillText("1ª EDIÇÃO · STUDIO XOYENS · 18.12.2026", 80, 1800);
+  ctx.fillText("1ª EDIÇÃO · BIGONZE · 18.12.2026", 80, 1800);
 }
 
 function downloadBlob(blob: Blob, filename: string): void {

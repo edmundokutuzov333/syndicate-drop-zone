@@ -19,7 +19,7 @@ export const Route = createFileRoute("/")({
   head: ({ loaderData }) => ({
     meta: [
       { title: "O Sindicato do Trap — 1ª Edição" },
-      { name: "description", content: "Camping de estúdio na XOYENS. 17 artistas, prévias cruas, merch e lançamento a 18.12.2026." },
+      { name: "description", content: "Camping de estúdio na BigOnze. 17 artistas, prévias cruas, merch e lançamento a 18.12.2026." },
       { property: "og:title", content: "O Sindicato do Trap — 1ª Edição" },
       { property: "og:description", content: "A união do trap. Lançamento 18.12.2026." },
       { property: "og:type", content: "website" },
@@ -74,7 +74,7 @@ function Hub() {
 }
 
 function Marquee({ text, memberCount }: { text: string | null; memberCount: number }) {
-  const t = text || "1ª EDIÇÃO ✕ 17 ARTISTAS ✕ STUDIO XOYENS ✕ 18.12.2026 ✕ TUDO OU NADA ✕ ";
+  const t = text || "1ª EDIÇÃO ✕ 17 ARTISTAS ✕ BIGONZE ✕ 18.12.2026 ✕ TUDO OU NADA ✕ ";
   return (
     <div className="overflow-hidden border-b border-border bg-blood py-2 font-stamp text-sm text-primary-foreground">
       <div className="flex w-max" style={{ animation: "marquee 30s linear infinite" }}>

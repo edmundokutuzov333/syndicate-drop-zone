@@ -108,3 +108,13 @@ describe("Código do Fã", () => {
     expect(createFanVideo).toHaveBeenCalledTimes(1);
   });
 });
+
+
+it("does not overwrite the stored fan identity when opening a shared card", async () => {
+  window.history.replaceState({}, "", "/filiar?fan=FAN123");
+  vi.mocked(fanPublic).mockResolvedValue(createdFan);
+  render(<Filiacao />);
+  await waitFor(()=>expect(fanPublic).toHaveBeenCalledWith("FAN123"));
+  await waitFor(()=>expect(screen.getByText("CARTÃO DE FÃ CRIADO")).toBeTruthy());
+  expect(storeFanCode).not.toHaveBeenCalled();
+});

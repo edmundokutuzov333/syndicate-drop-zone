@@ -127,12 +127,13 @@ function Merch() {
   const activeTape = visibleTapes.find((item) => item.id === tapeState.id) ?? null;
   const listenedSeconds = activeTape ? Math.min(KEY_LISTEN_SECONDS, tapeState.t) : 0;
   const listenProgress = armed ? 100 : Math.min(100, (listenedSeconds / KEY_LISTEN_SECONDS) * 100);
+  const gateRequired = !canOpen && visibleTapes.length > 0 && merch.some(item=>item.left>0);
   const remaining = keyLeftMs();
   const keyLabel = remaining > 0 ? Math.ceil(remaining / 3600000) + "H " + Math.ceil((remaining % 3600000) / 60000) + "M RESTANTES" : "CHAVE EXPIRADA";
 
   return (
     <main className="relative mx-auto max-w-7xl px-4 pb-24 pt-12 md:px-8">
-      {!canOpen && visibleTapes.length > 0 && merch.some(item=>item.left>0) && (
+      {gateRequired && (
         <dialog open aria-labelledby="merch-gate-title" className="fixed inset-0 z-[70] h-full w-full overflow-y-auto border-0 bg-black/95 p-4 backdrop-blur-sm md:p-8" aria-modal="true">
           <div className="mx-auto flex min-h-full max-w-4xl items-center justify-center py-12">
             <section className="w-full border-2 border-blood bg-background/95 shadow-[0_30px_100px_rgba(0,0,0,.75)]">
@@ -191,8 +192,8 @@ function Merch() {
         {canOpen && <span className="border border-blood px-2 py-1 font-mono text-[9px] tracking-widest text-blood">{openedStamp ? "ABERTO" : keyLabel}</span>}
       </div>
 
-      {!p && <section className="mt-10 border border-border p-6 font-mono text-xs leading-6 text-muted-foreground">CATÁLOGO EM PREPARAÇÃO. NÃO EXISTEM PRODUTOS PUBLICADOS COM STOCK CONFIRMADO.</section>}
-      {p && (
+      {!gateRequired && !p && <section className="mt-10 border border-border p-6 font-mono text-xs leading-6 text-muted-foreground">CATÁLOGO EM PREPARAÇÃO. NÃO EXISTEM PRODUTOS PUBLICADOS COM STOCK CONFIRMADO.</section>}
+      {!gateRequired && p && (
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.3fr_1fr]">
         <div>
           <div className="relative aspect-square border border-border">

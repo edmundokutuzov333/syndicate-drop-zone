@@ -44,7 +44,7 @@ const PUBLISHED_ARTIST_FIXTURE = ARTIST_PHOTO_URLS.map((photo_url, index) => ({
   zona: "",
   faixas: [],
   role: "TRAP",
-  studio: "STUDIO XOYENS",
+  studio: "BIGONZE",
   edition: "01",
   presence: "ACTIVA",
   spotify_artist_id: "",
@@ -141,7 +141,7 @@ async function openCamping(page: import("@playwright/test").Page, query = "", op
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: pathname.endsWith("/artists") ? JSON.stringify(PUBLISHED_ARTIST_FIXTURE) : "[]",
+      body: pathname.endsWith("/bigonze_artists") ? JSON.stringify(PUBLISHED_ARTIST_FIXTURE) : "[]",
     });
   });
   const browserDiagnostics: string[] = [];
@@ -239,7 +239,7 @@ test.describe("CAMPING V2 / 808 access", () => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: pathname.endsWith("/artists") ? JSON.stringify(PUBLISHED_ARTIST_FIXTURE) : "[]",
+        body: pathname.endsWith("/bigonze_artists") ? JSON.stringify(PUBLISHED_ARTIST_FIXTURE) : "[]",
       });
     });
 

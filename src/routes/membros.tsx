@@ -30,10 +30,10 @@ function Membros() {
           aria-hidden
           className="pointer-events-none absolute right-4 top-1/2 w-24 -translate-y-1/2 rotate-12 opacity-35 md:right-10 md:w-32"
         />
-        <p className="text-xs tracking-widest text-blood">1ª EDIÇÃO · 17 CONVOCADOS</p>
+        <p className="text-xs tracking-widest text-blood">1ª EDIÇÃO · {artists.length} CONVOCADOS</p>
         <h1 className="mt-2 font-gothic text-6xl leading-[0.85] md:text-8xl">Os Convocados</h1>
         <p className="mt-5 max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
-          Arquivo completo dos 17 artistas. Cada convocado tem o seu próprio dossiê.
+          Arquivo dos artistas publicados. Cada convocado tem o seu próprio dossiê.
         </p>
       </header>
 
@@ -45,10 +45,11 @@ function Membros() {
               TODOS OS CONVOCADOS
             </h2>
           </div>
-          <span className="font-stamp text-xs text-muted-foreground">17 / 17</span>
+          <span className="font-stamp text-xs text-muted-foreground">{artists.length} CONVOCADOS</span>
         </div>
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+          {!artists.length && <p role="status" className="col-span-full p-6 text-muted-foreground">O arquivo está indisponível ou não tem artistas publicados.</p>}
           {artists.map((artist) => (
             <Link
               key={artist.slug}

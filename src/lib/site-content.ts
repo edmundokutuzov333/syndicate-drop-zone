@@ -399,8 +399,10 @@ function mapGalleryRows(rows: ContentRow[], mediaAssets: Map<string, string>): R
   return rows
     .filter(isPublic)
     .sort((a, b) => orderValue(a, 0) - orderValue(b, 0))
-    .map((row, index) => {
-      const src = mediaAssetUrl(row, mediaAssets);
+    .map((row, index): RevelationMedia | null => {
+      const id = stringValue(row, ["youtube_id"]);
+      const youtubeId = /^[A-Za-z0-9_-]{11}$/.test(id) ? id : undefined;
+      const src = youtubeId ? "https://www.youtube.com/watch?v=" + youtubeId : mediaAssetUrl(row, mediaAssets);
       if (!src) return null;
 
       const typeRaw = stringValue(row, ["type", "media_type"], "image").toLowerCase();
@@ -430,8 +432,8 @@ function mapGalleryRows(rows: ContentRow[], mediaAssets: Map<string, string>): R
         id: stringValue(row, ["slug", "id"], "revelacao-" + String(index + 1).padStart(3, "0")),
         type,
         src,
-        poster,
-        youtubeId: /^[A-Za-z0-9_-]{11}$/.test(stringValue(row, ["youtube_id"])) ? stringValue(row, ["youtube_id"]) : undefined,
+        poster: youtubeId ? "https://i.ytimg.com/vi/" + youtubeId + "/hqdefault.jpg" : poster,
+        youtubeId,
         externalReference: row.external_reference === true,
         referenceDay: row.external_reference === true ? numberValue(row, ["reference_day"], 1) : undefined,
         alt: stringValue(row, ["alt", "alt_text", "caption", "title"], "Registo visual da Sala de Revelação"),
@@ -496,7 +498,7 @@ export async function getLiveSiteConfig() {
       for (const row of rows) {
         const key = stringValue(row, ["key", "name", "slug", "setting_key"]);
         if (!keys.includes(key)) continue;
-        return stringValue(row, ["value", "content", "text"], "");
+        return stringValue(row, ["value", "content", "text"], "").replace(/studio\s+xoyens|xoyens\s+studio|xoyens/gi,"BIGONZE");
       }
       return null;
     };

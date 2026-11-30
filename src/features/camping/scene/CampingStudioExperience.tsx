@@ -47,7 +47,7 @@ const directions = [
 ] as const;
 
 const roomCopy: Record<CampingRoomId, { code: string; title: string; subtitle: string }> = {
-  studio: { code: "ROOM 01", title: "XOYENS STUDIO", subtitle: "EXPLORATION ACTIVE" },
+  studio: { code: "ROOM 01", title: "BIGONZE STUDIO", subtitle: "EXPLORATION ACTIVE" },
   archive: { code: "ROOM 02", title: "THE ARCHIVE", subtitle: "PUBLISHED RECORDS / 808" },
   listening: { code: "ROOM 03", title: "LISTENING ROOM", subtitle: "FREQUENCIA 808" },
   secret: { code: "UNLISTED", title: "SECRET ROOM", subtitle: "DISCOVERY IS NOT AUTHORIZATION" },
@@ -295,7 +295,7 @@ export function CampingStudioExperience({
   return (
     <section
       className="camping-studio"
-      aria-label="Experiência tridimensional do estúdio Xoyens"
+      aria-label="Experiência tridimensional do estúdio BigOnze"
     >
       <canvas
         key={rendererAttempt}
@@ -391,7 +391,7 @@ export function CampingStudioExperience({
             <img className="camping-studio__seal-image" src={sindicatoSelo.url} alt="Selo oficial do Sindicato" />
             <div>
               <p className="camping-studio__eyebrow">O SINDICATO DO TRAP</p>
-              <p className="camping-studio__room">STUDIO XOYENS</p>
+              <p className="camping-studio__room">BIGONZE</p>
             </div>
           </div>
           <div className="camping-studio__header-right">
@@ -411,13 +411,13 @@ export function CampingStudioExperience({
       {isExploring && (
         <div className="camping-studio__side-label" aria-hidden="true">
           <span>808</span>
-          <span>STUDIO XOYENS</span>
+          <span>BIGONZE</span>
         </div>
       )}
 
       {(access.phase === "LOCKED" || access.phase === "CODE_ENTRY") && !showAccessFallback && (
         <div className="camping-studio__access-panel" aria-live="polite">
-          <p className="camping-studio__micro-label">STUDIO XOYENS</p>
+          <p className="camping-studio__micro-label">BIGONZE</p>
           <h1>{CAMPING_ACCESS_CODE}</h1>
           <p className="camping-studio__access-instruction">Código de acesso</p>
           <div className="camping-studio__code-slots" aria-label={"Código introduzido: " + (access.code || "vazio")}>

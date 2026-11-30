@@ -36,13 +36,13 @@ export const Route = createFileRoute("/camping")({
     ]);
     const galleryFallback = { ...gallery };
     if (!Object.keys(galleryFallback).length) {
-      for (const item of revelation.filter((entry) => entry.src).slice(0, 30)) {
+      for (const item of revelation.filter((entry) => entry.type === "video" ? entry.poster : entry.src).slice(0, 30)) {
         const room = getRoomAlias(item.roll || item.tag || "estudio");
         galleryFallback[room.id] = galleryFallback[room.id] ?? [];
         if (galleryFallback[room.id].length < 3) {
           galleryFallback[room.id].push({
             id: item.id,
-            src: item.src!,
+            src: item.type === "video" ? item.poster ?? "" : item.src!,
             caption: item.caption || item.alt,
             tag: item.tag || item.roll || room.tag,
           });
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/camping")({
   head: () => ({
     meta: [
       { title: "Camping — O Sindicato do Trap" },
-      { name: "description", content: "A planta viva do bunker Studio XOYENS: sessões, presença e transmissão." },
+      { name: "description", content: "A planta viva do bunker BigOnze: sessões, presença e transmissão." },
       { property: "og:title", content: "Camping — O Sindicato do Trap" },
       { property: "og:description", content: "O estúdio imersivo do Sindicato do Trap." },
       { property: "og:type", content: "website" },

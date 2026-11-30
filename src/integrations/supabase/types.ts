@@ -302,6 +302,232 @@ export type Database = {
         }
         Relationships: []
       }
+      bigonze_artist_releases: {
+        Row: {
+          artist_id: string
+          created_at: string
+          id: string
+          position: number
+          spotify_url: string | null
+          status: string
+          title: string
+          updated_at: string
+          youtube_id: string | null
+        }
+        Insert: {
+          artist_id: string
+          created_at?: string
+          id?: string
+          position?: number
+          spotify_url?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          youtube_id?: string | null
+        }
+        Update: {
+          artist_id?: string
+          created_at?: string
+          id?: string
+          position?: number
+          spotify_url?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          youtube_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bigonze_artist_releases_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "bigonze_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bigonze_artist_status: {
+        Row: {
+          artist_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          artist_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          artist_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bigonze_artist_status_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: true
+            referencedRelation: "bigonze_artists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bigonze_artists: {
+        Row: {
+          bio: string
+          code: string
+          created_at: string
+          edition: string
+          faixas: string[]
+          frase: string
+          id: string
+          name: string
+          photo_url: string | null
+          position: number
+          presence: string
+          role: string
+          slug: string
+          spotify_artist_id: string | null
+          status: string
+          studio: string
+          updated_at: string
+          zona: string
+        }
+        Insert: {
+          bio?: string
+          code: string
+          created_at?: string
+          edition?: string
+          faixas?: string[]
+          frase?: string
+          id?: string
+          name: string
+          photo_url?: string | null
+          position?: number
+          presence?: string
+          role?: string
+          slug: string
+          spotify_artist_id?: string | null
+          status?: string
+          studio?: string
+          updated_at?: string
+          zona?: string
+        }
+        Update: {
+          bio?: string
+          code?: string
+          created_at?: string
+          edition?: string
+          faixas?: string[]
+          frase?: string
+          id?: string
+          name?: string
+          photo_url?: string | null
+          position?: number
+          presence?: string
+          role?: string
+          slug?: string
+          spotify_artist_id?: string | null
+          status?: string
+          studio?: string
+          updated_at?: string
+          zona?: string
+        }
+        Relationships: []
+      }
+      bigonze_gallery_items: {
+        Row: {
+          alt: string
+          caption: string
+          created_at: string
+          day: number
+          download_name: string | null
+          downloadable: boolean
+          external_reference: boolean
+          id: string
+          media_asset_id: string | null
+          position: number
+          poster_media_asset_id: string | null
+          poster_url: string | null
+          ratio: string
+          reference_day: number | null
+          roll: string
+          slug: string
+          status: string
+          tag: string
+          timecode: string
+          type: string
+          updated_at: string
+          url: string | null
+          youtube_id: string | null
+        }
+        Insert: {
+          alt?: string
+          caption?: string
+          created_at?: string
+          day?: number
+          download_name?: string | null
+          downloadable?: boolean
+          external_reference?: boolean
+          id?: string
+          media_asset_id?: string | null
+          position?: number
+          poster_media_asset_id?: string | null
+          poster_url?: string | null
+          ratio?: string
+          reference_day?: number | null
+          roll?: string
+          slug: string
+          status?: string
+          tag?: string
+          timecode?: string
+          type: string
+          updated_at?: string
+          url?: string | null
+          youtube_id?: string | null
+        }
+        Update: {
+          alt?: string
+          caption?: string
+          created_at?: string
+          day?: number
+          download_name?: string | null
+          downloadable?: boolean
+          external_reference?: boolean
+          id?: string
+          media_asset_id?: string | null
+          position?: number
+          poster_media_asset_id?: string | null
+          poster_url?: string | null
+          ratio?: string
+          reference_day?: number | null
+          roll?: string
+          slug?: string
+          status?: string
+          tag?: string
+          timecode?: string
+          type?: string
+          updated_at?: string
+          url?: string | null
+          youtube_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bigonze_gallery_items_media_asset_id_fkey"
+            columns: ["media_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bigonze_gallery_items_poster_media_asset_id_fkey"
+            columns: ["poster_media_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       camping_events: {
         Row: {
           created_at: string
@@ -1707,6 +1933,22 @@ export type Database = {
           fan_number: number
           since: string
         }[]
+      }
+      reserve_bigonze_unit: {
+        Args: {
+          p_alias: string
+          p_price: number
+          p_product_id: string
+          p_product_name: string
+          p_request_id: string
+          p_size: string
+          p_variant_id: string
+        }
+        Returns: Json
+      }
+      save_bigonze_artist: {
+        Args: { p_artist_id: string; p_profile: Json; p_releases: Json }
+        Returns: undefined
       }
       submit_partnership_request: {
         Args: {

@@ -68,8 +68,8 @@ function ControlRoomOverview() {
     setError("");
     try {
       const [artists, releases, tapes, media, partnerships, variants, members] = await Promise.all([
-        adminQuery<ArtistRow[]>("/rest/v1/artists?select=id,name,code,status,spotify_artist_id&order=code.asc"),
-        adminQuery<ReleaseRow[]>("/rest/v1/artist_releases?select=artist_id,status,position,youtube_id&order=artist_id.asc,position.asc"),
+        adminQuery<ArtistRow[]>("/rest/v1/bigonze_artists?select=id,name,code,status,spotify_artist_id&order=code.asc"),
+        adminQuery<ReleaseRow[]>("/rest/v1/bigonze_artist_releases?select=artist_id,status,position,youtube_id&order=artist_id.asc,position.asc"),
         adminQuery<Array<{ id: string }>>("/rest/v1/tapes?select=id"),
         adminQuery<Array<{ id: string }>>("/rest/v1/media_assets?select=id"),
         adminQuery<PartnershipRow[]>("/rest/v1/partnership_requests?select=id,company,name,partnership_type,status,created_at&order=created_at.desc&limit=6"),
