@@ -42,7 +42,12 @@ export function RevelationMediaSurface({
 
   return (
     <div className={cn("relative h-full w-full overflow-hidden bg-background", className)}>
-      {item.src && item.type === "video" ? (
+      {item.youtubeId ? (
+        <>
+          <img src={item.poster} alt={item.alt} loading="lazy" decoding="async" className="h-full w-full object-cover" style={{ filter: VIDEO_FILTER }} />
+          <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center text-white"><span className="border border-white/70 bg-black/70 px-5 py-3 text-xl">▶</span></span>
+        </>
+      ) : item.src && item.type === "video" ? (
         <video
           ref={videoRef}
           src={item.src}
@@ -76,7 +81,7 @@ export function RevelationMediaSurface({
 
       {item.src && (
         <div className="pointer-events-none absolute left-3 top-3 bg-black/55 px-2 py-1 font-mono text-[7px] tracking-[0.14em] text-foreground">
-          ● REC · {item.timecode || formatTime(time)}
+          {item.externalReference ? "ARQUIVO · VIDEO" : "● REC · " + (item.timecode || formatTime(time))}
         </div>
       )}
 

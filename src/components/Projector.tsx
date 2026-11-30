@@ -123,7 +123,7 @@ export function Projector({
       <div className="relative flex h-full flex-col">
         <div className="flex items-center justify-between gap-3 border-b border-border p-3 font-mono text-[9px] tracking-[0.16em]">
           <span className="text-blood">
-            ● REC · {current.tag || current.roll || "REVELAÇÃO"}
+            {current.externalReference ? "REFERÊNCIA EXTERNA" : "● REC"} · {current.tag || current.roll || "REVELAÇÃO"}
             {current.day
               ? " · DIA " + String(current.day).padStart(2, "0")
               : ""}
@@ -141,7 +141,17 @@ export function Projector({
         </div>
 
         <div className="relative min-h-0 flex-1 bg-black">
-          {current.type === "video" ? (
+          {current.youtubeId ? (
+            <iframe
+              key={current.youtubeId}
+              title="Vídeo do arquivo"
+              src={"https://www.youtube-nocookie.com/embed/" + encodeURIComponent(current.youtubeId) + "?rel=0&autoplay=1"}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+              className="absolute inset-0 h-full w-full border-0"
+            />
+          ) : current.type === "video" ? (
             <>
               <video
                 ref={videoRef}
@@ -175,16 +185,15 @@ export function Projector({
           <div className="flex items-center justify-between gap-4 px-3 py-3">
             <div className="min-w-0">
               <p className="truncate font-mono text-[8px] tracking-[0.16em] text-blood">
-                {current.tag || current.roll || "REVELAÇÃO"} · DIA{" "}
-                {String(current.day ?? 1).padStart(2, "0")} ·{" "}
-                {current.timecode || displayTime}
+                {current.tag || current.roll || "REVELAÇÃO"} · {current.externalReference ? "REFERÊNCIA EXTERNA" : "DIA " + String(current.day ?? 1).padStart(2, "0") + " · " + (current.timecode || displayTime)}
               </p>
               <p className="mt-1 truncate font-stamp text-sm text-muted-foreground">
                 {current.caption || current.alt}
               </p>
             </div>
 
-            {current.type === "video" && (
+            {current.youtubeId && <a href={current.src ?? undefined} target="_blank" rel="noopener noreferrer" className="shrink-0 border border-border px-3 py-2 font-mono text-[8px] tracking-widest hover:text-blood">VER NO YOUTUBE</a>}
+            {current.type === "video" && !current.youtubeId && (
               <button
                 type="button"
                 onClick={() => setMuted((value) => !value)}

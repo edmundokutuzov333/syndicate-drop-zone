@@ -20,3 +20,25 @@ export const REVELATION_REFERENCES: RevelationReference[] = [
   {"id":"lone-live","artist":"Destroy Lonely","title":"Rolling Loud Orlando 2026 · Live","youtubeId":"cvGcxExpORs","roll":"LIVES","source":"https://www.youtube.com/watch?v=cvGcxExpORs"},
   {"id":"21-ha","artist":"21 Savage","title":"HA · Official video","youtubeId":"fvvEkicKuPo","roll":"VISUALIZER","source":"https://www.youtube.com/watch?v=fvvEkicKuPo"},
 ];
+
+import type { RevelationMedia } from "@/lib/revelacao-media";
+
+// Keep the original source accessible without displaying artist names or invented recording dates.
+export function mergeRevelationMedia(items: readonly RevelationMedia[]): RevelationMedia[] {
+  const references: RevelationMedia[] = REVELATION_REFERENCES.map((item, index) => ({
+    id: "reference-" + String(index + 1).padStart(2, "0"),
+    type: "video",
+    src: "https://www.youtube.com/watch?v=" + item.youtubeId,
+    poster: "https://i.ytimg.com/vi/" + item.youtubeId + "/hqdefault.jpg",
+    youtubeId: item.youtubeId,
+    externalReference: true,
+    alt: "Referência audiovisual " + String(index + 1).padStart(2, "0"),
+    caption: "ARQUIVO " + String(index + 1).padStart(2, "0"),
+    tag: item.roll,
+    roll: item.roll,
+    ratio: "4:3",
+    downloadable: false,
+  }));
+  const ids = new Set(items.map(item => item.id));
+  return [...items.filter(item => item.src), ...references.filter(item => !ids.has(item.id)), ...items.filter(item => !item.src)];
+}

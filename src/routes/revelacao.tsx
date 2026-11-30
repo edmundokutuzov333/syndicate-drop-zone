@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import selo from "@/assets/brand/sindicato-selo.png.asset.json";
 import { Projector } from "@/components/Projector";
-import { ReferenceReel } from "@/components/revelacao/ReferenceReel";
+import { mergeRevelationMedia } from "@/lib/revelacao-references";
 import { RevelationMediaSurface } from "@/components/revelacao/MediaSurface";
 import { useDevelop } from "@/components/use-develop";
 import { type RevelationMedia } from "@/lib/revelacao-media";
@@ -16,7 +16,7 @@ const ROLLS = ["TODOS", "CABINE", "ESTAMPA", "BEAT", "VISUALIZER", "LIVES"] as c
 const DAYS = ["TODOS", "01", "02", "03", "04", "05"] as const;
 
 export const Route = createFileRoute("/revelacao")({
-  loader: async () => ({ mediaItems: await getLiveRevelationMedia() }),
+  loader: async () => ({ mediaItems: mergeRevelationMedia(await getLiveRevelationMedia()) }),
   validateSearch: (search: Record<string, unknown>): Search => {
     const media = typeof search.media === "string" ? search.media : undefined;
     return media ? { media } : {};
@@ -97,7 +97,7 @@ function GalleryItem({
         <div className="relative flex items-center justify-between gap-3 border-t-2 border-background bg-foreground px-2 py-2 text-background">
           <div className="min-w-0">
             <p className="truncate font-mono text-[7px] tracking-[0.14em]">
-              REC {item.timecode || "00:00"} · DIA {String(item.day ?? 1).padStart(2, "0")} · {item.tag || item.roll || "REVELAÇÃO"}
+              {item.externalReference ? "REFERÊNCIA EXTERNA" : "REC " + (item.timecode || "00:00") + " · DIA " + String(item.day ?? 1).padStart(2, "0")} · {item.tag || item.roll || "REVELAÇÃO"}
             </p>
             <p className="mt-1 truncate font-stamp text-[10px] uppercase">
               {ready ? item.caption || item.alt : "ARQUIVO RESERVADO"}
@@ -147,7 +147,7 @@ function Revelacao() {
         activeRoll === "TODOS" || (item.roll || item.tag || "") === activeRoll;
       const dayMatch =
         activeDay === "TODOS" ||
-        String(item.day ?? 1).padStart(2, "0") === activeDay;
+        (!item.externalReference && String(item.day ?? 1).padStart(2, "0") === activeDay);
       return rollMatch && dayMatch;
     });
   }, [activeDay, activeRoll, mediaItems]);
@@ -296,8 +296,6 @@ function Revelacao() {
           ))}
         </div>
       </section>
-
-      <ReferenceReel />
 
       {selectedIndex !== null && (
         <Projector

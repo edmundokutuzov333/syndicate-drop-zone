@@ -12,6 +12,8 @@ export type RevelationMedia = {
   type: RevelationMediaType;
   src: string | null;
   poster?: string;
+  youtubeId?: string;
+  externalReference?: boolean;
   alt: string;
   caption?: string;
   tag?: string;
