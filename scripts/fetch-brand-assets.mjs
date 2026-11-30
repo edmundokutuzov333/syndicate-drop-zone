@@ -6,7 +6,6 @@ import { join } from "node:path";
 const projectId = "67a20cf5-03a6-4c64-ab1e-c6089a5ecca0";
 const assets = [
   { manifest: "src/assets/brand/sindicato-selo.png.asset.json", output: "sindicato-selo.png" },
-  { manifest: "src/assets/brand/xoyens.png.asset.json", output: "xoyens.png" },
 ];
 const out = "art/textures/brand";
 await mkdir(out, { recursive: true });
@@ -64,3 +63,8 @@ for (const item of assets) {
     manifestUrl: manifest.url,
   }));
 }
+
+// Keep the historical Blender filename for compatibility, but use BigOnze artwork.
+const { default: sharp } = await import("sharp");
+const bigOnze = await sharp("public/brand/bigonze.svg").resize(1024, 1024, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+await writeFile(join(out, "xoyens.png"), bigOnze);

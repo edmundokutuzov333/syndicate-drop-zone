@@ -20,7 +20,7 @@ import "@fontsource/pirata-one/400.css";
 import "@fontsource/space-mono/400.css";
 import "@fontsource/space-mono/700.css";
 import "@fontsource/special-elite/400.css";
-import xoyens from "@/assets/brand/xoyens.png.asset.json";
+import { BIGONZE_LOGO_URL } from "@/lib/bigonze-brand";
 import "@/styles.css";
 import "@/phase12.css";
 import { GATE_BOOT, isGateOpen } from "@/lib/gate";
@@ -234,7 +234,7 @@ function RootComponent() {
             <div className="mt-4 flex items-center justify-center gap-10">
               <img src={phantomImg} alt="PHANTOM" loading="lazy" decoding="async" className="h-8 w-auto opacity-80" />
               <span className="text-blood" aria-hidden>✕</span>
-              <img src={xoyens.url} alt="XOYENS" loading="lazy" decoding="async" className="h-10 w-auto opacity-80" />
+              <img src={BIGONZE_LOGO_URL} alt="BigOnze" loading="lazy" decoding="async" className="h-12 w-auto max-w-[140px] object-contain" />
             </div>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2 font-mono text-[8px] tracking-[0.14em]">
               <SocialLinks social={site?.social} />

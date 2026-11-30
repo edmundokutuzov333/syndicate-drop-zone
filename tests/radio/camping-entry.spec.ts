@@ -346,7 +346,7 @@ test.describe("CAMPING V2 / 808 access", () => {
     const portraitResponses = new Map<string, number>();
     const brandResponses = new Map<string, number>();
     const officialBrandPaths = [
-      "/__l5e/assets-v1/b0478989-7ffd-43dd-92e0-a801662907ae/xoyens.png",
+      "/brand/bigonze.svg",
       "/__l5e/assets-v1/1fa67bdd-f452-442e-a0d5-a9fb482388de/sindicato-selo.png",
     ];
     page.on("response", (response) => {

@@ -4,7 +4,7 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "meshoptimizer";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import xoyensLogo from "@/assets/brand/xoyens.png.asset.json";
+import { BIGONZE_LOGO_URL, isXoyensBrandSurface } from "@/lib/bigonze-brand";
 import sindicatoSeloAsset from "@/assets/brand/sindicato-selo.png.asset.json";
 import { getLiveArtistsForSite } from "@/lib/site-content";
 import { ARTISTS } from "@/lib/artists";
@@ -2457,6 +2457,7 @@ export class CampingStudioEngine {
           this.addSyndicateBanner(root);
           this.addXoyensBacklitSign(root);
         }
+        this.replaceEmbeddedXoyensBrand(root);
         this.addDawScreen(root);
 
         // Non-sensitive diagnostics let browser tests verify the real loaded scene,
@@ -2792,6 +2793,63 @@ export class CampingStudioEngine {
     return found;
   }
 
+  private replaceEmbeddedXoyensBrand(root: THREE.Group): void {
+    // GLTF models may contain the former logo as a baked decal. Replace its
+    // named material at runtime across all quality tiers, without changing geometry.
+    const targets: THREE.MeshStandardMaterial[] = [];
+    root.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const replacement = materials.map((material) => {
+        if (!material || !isXoyensBrandSurface(mesh.name, material.name) || !("map" in material)) return material;
+        const clone = (material as THREE.MeshStandardMaterial).clone();
+        clone.map = null;
+        clone.emissiveMap = null;
+        clone.transparent = true;
+        clone.opacity = 0;
+        targets.push(clone);
+        return clone;
+      });
+      if (replacement.some((material, i) => material !== materials[i])) {
+        mesh.material = Array.isArray(mesh.material) ? replacement : replacement[0]!;
+      }
+    });
+    if (!targets.length) {
+      if (this.canvas) this.canvas.dataset.campingBigOnzeDecals = "0";
+      return;
+    }
+    new THREE.TextureLoader().load(BIGONZE_LOGO_URL, (source) => {
+      if (this.disposed) { source.dispose(); return; }
+      // The original decals use square UVs. Letterbox the horizontal wordmark
+      // on a transparent canvas to keep the letters and '26 proportions intact.
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1024;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { source.dispose(); return; }
+      const image = source.image as HTMLImageElement;
+      const scale = Math.min(1000 / image.width, 1000 / image.height);
+      const w = image.width * scale, h = image.height * scale;
+      ctx.drawImage(image, (1024 - w) / 2, (1024 - h) / 2, w, h);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.flipY = false;
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(this.renderer?.capabilities.getMaxAnisotropy() ?? 1, 8);
+      for (const material of targets) {
+        material.map = texture;
+        material.color.set(0xffffff);
+        material.opacity = 1;
+        material.alphaTest = 0.025;
+        material.depthWrite = false;
+        material.needsUpdate = true;
+      }
+      source.dispose();
+      if (this.canvas) this.canvas.dataset.campingBigOnzeDecals = String(targets.length);
+    }, undefined, () => {
+      if (this.canvas) this.canvas.dataset.campingBigOnzeDecals = "error";
+    });
+  }
+
   private addXoyensBacklitSign(root: THREE.Group): void {
     if (root.getObjectByName("studio.xoyens-backlit-sign")) return;
 
@@ -2857,7 +2915,7 @@ export class CampingStudioEngine {
 
     const textureLoader = new THREE.TextureLoader();
     const logoPlaneRef: { current: THREE.Mesh | null } = { current: null };
-    const logoTexture = textureLoader.load(xoyensLogo.url, (texture) => {
+    const logoTexture = textureLoader.load(BIGONZE_LOGO_URL, (texture) => {
       if (this.disposed) {
         texture.dispose();
         return;
@@ -2870,7 +2928,7 @@ export class CampingStudioEngine {
     const logo = new THREE.Mesh(
       new THREE.PlaneGeometry(1.28, 0.58),
       new THREE.MeshStandardMaterial({
-        name: "CAMPING / official Xoyens sign",
+        name: "CAMPING / official BigOnze sign",
         map: logoTexture,
         emissive: new THREE.Color(0x9b5b32),
         emissiveMap: logoTexture,
