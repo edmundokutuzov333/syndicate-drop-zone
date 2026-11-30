@@ -4,8 +4,8 @@ import { getArtistBySlug } from "@/lib/artist-content";
 import { getLiveArtistBySlug, getLiveArtistChannels } from "@/lib/public-content";
 
 export const Route = createFileRoute("/membros_/$slug")({
-  head: ({ params }) => {
-    const artist = getArtistBySlug(params.slug);
+  head: ({ params, loaderData }) => {
+    const artist = loaderData?.artist ?? getArtistBySlug(params.slug);
     return {
       meta: [
         {
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/membros_/$slug")({
           ? [
               { property: "og:title", content: artist.name + " · O Sindicato do Trap" },
               { property: "og:description", content: "Arquivo de convocados · " + artist.slug.toUpperCase() },
-              { property: "og:image", content: artist.img },
+              { property: "og:image", content: new URL(artist.img, "https://syndicate-drop-zone.vercel.app").href },
               { property: "og:type", content: "profile" },
             ]
           : []),
@@ -32,14 +32,9 @@ export const Route = createFileRoute("/membros_/$slug")({
     };
   },
   loader: async ({ params }) => {
-    const fallback = getArtistBySlug(params.slug);
-    if (!fallback) throw notFound();
-    const [artist, channels] = await Promise.all([
-      getLiveArtistBySlug(params.slug),
-      getLiveArtistChannels(params.slug),
-    ]);
+    const artist = await getLiveArtistBySlug(params.slug);
     if (!artist) throw notFound();
-    return { artist, channels };
+    return { artist, channels: {spotifyArtistId:artist.spotifyArtistId,youtube:artist.youtube} };
   },
   component: ArtistProfile,
 });

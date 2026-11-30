@@ -1,6 +1,6 @@
 import { ARTISTS } from "@/lib/artists";
 import { MERCH as STATIC_MERCH, SIZES, TAPES as STATIC_TAPE_DATA, RADIO_TRACKS as STATIC_RADIO_TRACKS } from "@/lib/data";
-import { REVELACAO_MEDIA as STATIC_REVELACAO_MEDIA, type RevelationMedia } from "@/lib/revelacao-media";
+import { type RevelationMedia } from "@/lib/revelacao-media";
 import type { RevelationMediaRatio, RevelationMediaType } from "@/lib/revelacao-media";
 import { getLiveArtists } from "@/lib/public-content";
 import { getPublicSupabaseConfig, publicSupabaseHeaders } from "@/lib/supabase-public";
@@ -18,7 +18,7 @@ async function tableRows(table: string): Promise<ContentRow[]> {
   const cfg = config();
   if (!cfg) throw new Error("Supabase content configuration missing.");
   const response = await fetch(cfg.url + "/rest/v1/" + table + "?select=*", {
-    headers: { apikey: cfg.key },
+    headers: publicSupabaseHeaders(cfg.key), signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new Error("Falha a carregar " + table + ".");
   return (await response.json()) as ContentRow[];
@@ -331,10 +331,10 @@ export async function getLiveMerchProducts(): Promise<LiveMerchProduct[]> {
       getMediaAssetIndex(),
     ]);
 
-    const mapped = products.filter(isPublic).map((row, index) => {
+    const mapped = products.filter(isPublic).sort((a,b)=>orderValue(a,0)-orderValue(b,0)).map((row, index) => {
       const id = stringValue(row, ["id", "uuid", "product_id"], String(index + 1));
       const productVariants = variants
-        .filter((variant) => String(value(variant, ["product_id", "merch_product_id", "parent_id"]) ?? "") === id)
+        .filter((variant) => variant.status === "active" && String(value(variant, ["product_id", "merch_product_id", "parent_id"]) ?? "") === id)
         .map((variant, variantIndex) => ({
           id: stringValue(variant, ["id", "uuid"], id + "-" + variantIndex),
           size: stringValue(variant, ["size", "label", "name"], "ÚNICO"),
@@ -427,18 +427,21 @@ function mapGalleryRows(rows: ContentRow[], mediaAssets: Map<string, string>): R
       ).toUpperCase();
 
       return {
-        id: stringValue(row, ["id", "slug"], "revelacao-" + String(index + 1).padStart(3, "0")),
+        id: stringValue(row, ["slug", "id"], "revelacao-" + String(index + 1).padStart(3, "0")),
         type,
         src,
         poster,
+        youtubeId: /^[A-Za-z0-9_-]{11}$/.test(stringValue(row, ["youtube_id"])) ? stringValue(row, ["youtube_id"]) : undefined,
+        externalReference: row.external_reference === true,
+        referenceDay: row.external_reference === true ? numberValue(row, ["reference_day"], 1) : undefined,
         alt: stringValue(row, ["alt", "alt_text", "caption", "title"], "Registo visual da Sala de Revelação"),
         caption: stringValue(row, ["caption", "description", "title"], ""),
         tag: stringValue(row, ["tag", "roll", "label"], roll).toUpperCase(),
         roll,
-        day: numberValue(row, ["day", "day_index", "recording_day"], Math.floor(index / 5) + 1),
-        timecode: stringValue(row, ["timecode", "timestamp", "time"], "00:00"),
+        day: row.external_reference === true ? undefined : numberValue(row, ["day", "day_index", "recording_day"], Math.floor(index / 5) + 1),
+        timecode: row.external_reference === true ? undefined : stringValue(row, ["timecode", "timestamp", "time"], "00:00"),
         ratio,
-        downloadable,
+        downloadable: row.external_reference !== true && downloadable,
         downloadName: stringValue(row, ["download_name", "filename"], "") || undefined,
       } satisfies RevelationMedia;
     })
@@ -448,28 +451,17 @@ function mapGalleryRows(rows: ContentRow[], mediaAssets: Map<string, string>): R
 const ROLLS = ["CABINE", "ESTAMPA", "BEAT", "VISUALIZER", "LIVES"] as const;
 
 export async function getLiveRevelationMedia(): Promise<RevelationMedia[]> {
-  const mediaAssets = await getMediaAssetIndex();
-
   try {
-    const gallery = mapGalleryRows(await tableRows("gallery_items"), mediaAssets);
-    if (gallery.length) return gallery;
+    const [gallery, mediaAssets] = await Promise.all([tableRows("bigonze_gallery_items"), getMediaAssetIndex()]);
+    return mapGalleryRows(gallery, mediaAssets);
   } catch {
-    // Fallback de compatibilidade: a migration da gallery pode ainda estar pendente.
+    return [];
   }
-
-  try {
-    const legacy = mapGalleryRows(await tableRows("revelation_media"), mediaAssets);
-    if (legacy.length) return legacy;
-  } catch {
-    // Fallback para o pacote estático abaixo.
-  }
-
-  return import.meta.env.DEV ? STATIC_REVELACAO_MEDIA : [];
 }
 
 export async function getLiveCamping() {
   const fallback = [
-    { id: "01", number: "01", title: "Estúdio", description: "Os manos gravam juntos no Studio XOYENS." },
+    { id: "01", number: "01", title: "Estúdio", description: "Os manos gravam juntos no BigOnze." },
     { id: "02", number: "02", title: "Estampa ao vivo", description: "Camisetas desenhadas e estampadas na hora." },
     { id: "03", number: "03", title: "Visualizers", description: "Filmagem dos visuais das faixas." },
     { id: "04", number: "04", title: "Fotos", description: "Sessões de foto durante o camping." },

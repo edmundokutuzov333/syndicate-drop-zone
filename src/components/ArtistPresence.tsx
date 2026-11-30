@@ -37,7 +37,7 @@ export function ArtistPresence() {
         .channel("camping-artist-status")
         .on(
           "postgres_changes",
-          { event: "*", schema: "public", table: "artist_status" },
+          { event: "*", schema: "public", table: "bigonze_artist_status" },
           () => {
             void getLiveArtistPresence().then((next) => {
               if (!mounted) return;

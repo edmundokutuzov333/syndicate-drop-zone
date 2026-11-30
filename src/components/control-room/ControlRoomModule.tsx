@@ -37,7 +37,7 @@ export const MODULE_CONFIG: Record<string, ModuleDefinition> = {
     title: "MÚSICA",
     eyebrow: "TAPES + RELEASES",
     description: "Conteúdo musical centralizado no banco. Edição, estado editorial, preview e publicação sem tocar no código.",
-    tables: ["tapes", "releases", "artist_releases", "beats"],
+    tables: ["tapes", "releases", "bigonze_artist_releases", "beats"],
     roles: ["OWNER", "ADMIN", "EDITOR"],
   },
   camping: {
@@ -52,9 +52,8 @@ export const MODULE_CONFIG: Record<string, ModuleDefinition> = {
     code: "05",
     title: "REVELAÇÃO",
     eyebrow: "SALA DE REVELAÇÃO",
-    description: "Galeria publicada e slots legados da sala de revelação, ligados directamente ao banco.",
-    tables: ["gallery_items", "revelation_media"],
-    optionalTables: ["gallery_items"],
+    description: "Galeria publicada da BigOnze, ligados directamente ao banco.",
+    tables: ["bigonze_gallery_items"],
     roles: ["OWNER", "ADMIN", "EDITOR"],
   },
   media: {

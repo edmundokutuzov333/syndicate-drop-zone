@@ -2,13 +2,14 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import selo from "@/assets/brand/sindicato-selo.png.asset.json";
 import { Projector } from "@/components/Projector";
-import { mergeRevelationMedia } from "@/lib/revelacao-references";
 import { RevelationMediaSurface } from "@/components/revelacao/MediaSurface";
 import { useDevelop } from "@/components/use-develop";
 import { type RevelationMedia } from "@/lib/revelacao-media";
 import { cn } from "@/lib/utils";
 import { getLiveRevelationMedia } from "@/lib/site-content";
 import { hiss } from "@/lib/sfx";
+import { frequency } from "@/lib/frequency";
+import { tape } from "@/lib/tape-engine";
 
 type Search = { media?: string };
 
@@ -16,7 +17,7 @@ const ROLLS = ["TODOS", "CABINE", "ESTAMPA", "BEAT", "VISUALIZER", "LIVES"] as c
 const DAYS = ["TODOS", "01", "02", "03", "04", "05"] as const;
 
 export const Route = createFileRoute("/revelacao")({
-  loader: async () => ({ mediaItems: mergeRevelationMedia(await getLiveRevelationMedia()) }),
+  loader: async () => ({ mediaItems: await getLiveRevelationMedia() }),
   validateSearch: (search: Record<string, unknown>): Search => {
     const media = typeof search.media === "string" ? search.media : undefined;
     return media ? { media } : {};
@@ -135,12 +136,6 @@ function Revelacao() {
     [mediaItems],
   );
 
-  const selectedIndex = useMemo(() => {
-    if (!media) return null;
-    const index = readyMedia.findIndex((item) => item.id === media);
-    return index >= 0 ? index : null;
-  }, [media, readyMedia]);
-
   const filteredItems = useMemo(() => {
     return mediaItems.filter((item) => {
       const rollMatch =
@@ -151,6 +146,10 @@ function Revelacao() {
       return rollMatch && dayMatch;
     });
   }, [activeDay, activeRoll, mediaItems]);
+
+  const filteredReady = useMemo(() => filteredItems.filter(item => item.src), [filteredItems]);
+  const projectorItems = media && !filteredReady.some(item=>item.id===media) ? readyMedia : filteredReady;
+  const selectedIndex = media ? projectorItems.findIndex(item=>item.id===media) : -1;
 
   const rollCounts = useMemo(() => {
     return Object.fromEntries(
@@ -170,13 +169,15 @@ function Revelacao() {
   }, [safeLight]);
 
   useEffect(() => {
-    if (media && selectedIndex === null) {
+    if (media && selectedIndex < 0) {
       navigate({ search: {}, replace: true });
     }
   }, [media, navigate, selectedIndex]);
 
   const open = (item: RevelationMedia) => {
     if (!item.src) return;
+    frequency.stop();
+    tape.pause();
     navigate({ search: { media: item.id } });
   };
 
@@ -287,6 +288,7 @@ function Revelacao() {
         </div>
 
         <div className="grid grid-cols-1 gap-8 p-4 sm:grid-cols-2 md:p-6 lg:gap-10">
+          {!filteredItems.length && <p role="status" className="col-span-full p-6 font-mono text-xs text-muted-foreground">SEM CONTEÚDOS NESTE FILTRO.</p>}
           {filteredItems.map((item) => (
             <GalleryItem
               key={item.id}
@@ -298,13 +300,13 @@ function Revelacao() {
         </div>
       </section>
 
-      {selectedIndex !== null && (
+      {selectedIndex >= 0 && (
         <Projector
-          items={readyMedia}
+          items={projectorItems}
           index={selectedIndex}
           onClose={close}
           onIndex={(nextIndex) => {
-            const nextItem = readyMedia[nextIndex];
+            const nextItem = projectorItems[nextIndex];
             if (nextItem) {
               navigate({ search: { media: nextItem.id }, replace: true });
             }

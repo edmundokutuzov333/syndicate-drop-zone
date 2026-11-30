@@ -73,7 +73,7 @@ export function Filiacao() {
   const [selectedTrackId, setSelectedTrackId] = useState(TRACKS[0]?.id ?? "");
   const [previewPlaying, setPreviewPlaying] = useState(false);
   const [videoBusy, setVideoBusy] = useState(false);
-  const [, setVideoProgress] = useState(0);
+  const [videoProgress, setVideoProgress] = useState(0);
   const [videoError, setVideoError] = useState("");
   const [previewError, setPreviewError] = useState("");
   const [stampImage, setStampImage] = useState<HTMLImageElement | null>(null);
@@ -104,7 +104,7 @@ export function Filiacao() {
         }
         setCard(saved);
         setAlias(saved.alias);
-        storeFanCode(saved.code);
+        if (!params.get("fan")) storeFanCode(saved.code);
       })
       .catch(() => {
         if (active) setError("NÃO FOI POSSÍVEL ABRIR O CARTÃO. TENTA NOVAMENTE.");
@@ -455,6 +455,7 @@ export function Filiacao() {
                 <button type="button" onClick={() => void togglePreview()} disabled={!selectedTrack} className="flex min-h-11 w-full items-center justify-center gap-2 border border-border px-4 py-3 font-mono text-[10px] tracking-[0.14em] hover:border-blood disabled:opacity-50">
                   {previewPlaying ? <Pause size={15} /> : <Play size={15} />} {previewPlaying ? "PAUSAR PRÉVIA" : "OUVIR PRÉVIA"}
                 </button>
+                {videoBusy && <p role="status" className="font-mono text-xs">EXPORTAÇÃO · {Math.round(videoProgress)}%</p>}
                 {previewError && <p role="alert" className="border border-blood/60 bg-blood/10 p-3 text-xs leading-5 text-blood">{previewError}</p>}
                 <div className="flex h-16 items-center justify-center gap-1 overflow-hidden border border-border bg-[#101010] px-4" aria-label="Prévia visual do som">
                   {Array.from({ length: 36 }, (_, index) => (

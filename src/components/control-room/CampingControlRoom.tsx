@@ -29,8 +29,8 @@ export function CampingControlRoom() {
       const [session, flags, artistRows, statusRows] = await Promise.all([
         getControlRoomSession(),
         getLiveFlags(),
-        adminQuery<Array<{ id: string; code: string; name: string }>>("/rest/v1/artists?select=id,code,name&order=code.asc"),
-        adminQuery<Array<{ artist_id: string; status: string }>>("/rest/v1/artist_status?select=artist_id,status"),
+        adminQuery<Array<{ id: string; code: string; name: string }>>("/rest/v1/bigonze_artists?select=id,code,name&order=code.asc"),
+        adminQuery<Array<{ artist_id: string; status: string }>>("/rest/v1/bigonze_artist_status?select=artist_id,status"),
       ]);
       setRole(session?.role ?? "");
       setLiveOn(flags.live.on);
@@ -83,10 +83,10 @@ export function CampingControlRoom() {
     setSaving(artistId);
     setStatuses((current) => ({ ...current, [artistId]: status }));
     try {
-      await adminQuery("/rest/v1/artist_status?artist_id=eq." + encodeURIComponent(artistId), {
-        method: "PATCH",
-        headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({ status }),
+      await adminQuery("/rest/v1/bigonze_artist_status?on_conflict=artist_id", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify({ artist_id: artistId, status, updated_at:new Date().toISOString() }),
       });
       setNotice("PRESENÇA ACTUALIZADA.");
     } catch (error) {

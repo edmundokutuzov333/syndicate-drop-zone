@@ -1,5 +1,5 @@
 import { createClient, type RealtimeChannel } from "@supabase/supabase-js";
-import { getLiveArtistsForSite } from "@/lib/site-content";
+import { getLiveRevelationMedia, getLiveArtistsForSite } from "@/lib/site-content";
 import { getPublicSupabaseConfig, publicSupabaseHeaders } from "@/lib/supabase-public";
 
 export type CampingRoom = {
@@ -62,7 +62,7 @@ function publicConfig() {
 
 async function rows(table: string, query = "?select=*") {
   const { url, headers } = publicConfig();
-  const response = await fetch(url + "/rest/v1/" + table + query, { headers });
+  const response = await fetch(url + "/rest/v1/" + table + query, { headers, signal:AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("Falha a carregar " + table + ".");
   return (await response.json()) as Record<string, unknown>[];
 }
@@ -102,7 +102,7 @@ export async function getLiveCampingSessions(): Promise<CampingSessionRow[]> {
 export async function getLiveArtistPresence(): Promise<ArtistPresenceRow[]> {
   const artists = await getLiveArtistsForSite().catch(() => []);
   try {
-    const statuses = await rows("artist_status", "?select=artist_id,status,updated_at");
+    const statuses = await rows("bigonze_artist_status", "?select=artist_id,status,updated_at");
     const map = new Map(statuses.map((row) => [String(row.artist_id), text(row, ["status"], "").toUpperCase()]));
     return artists.flatMap((artist) => {
       if (!artist.id) return [];
@@ -134,37 +134,18 @@ export async function getLiveFlags(): Promise<{ live: LiveFlag; camp: CampRange 
 }
 
 export async function getLiveCampingGallery(): Promise<Record<string, CampingGalleryItem[]>> {
-  try {
-    const [media, assets] = await Promise.all([
-      rows("gallery_items", "?select=id,url,alt,caption,tag,roll,status,position,media_asset_id&status=eq.published&order=position.asc"),
-      rows("media_assets", "?select=id,public_url,storage_url,url"),
-    ]);
-    const assetMap = new Map(assets.map((row) => [
-      String(row.id),
-      text(row, ["public_url", "storage_url", "url"], ""),
-    ]));
-    const grouped: Record<string, CampingGalleryItem[]> = {};
-
-    for (const row of media) {
-      const raw = text(row, ["tag", "roll"], "").toUpperCase();
-      const entry = Object.values(ROOM_ALIAS).find((value) => value.tag === raw);
-      if (!entry) continue;
-      const src = text(row, ["url"], "") || assetMap.get(String(row.media_asset_id ?? "")) || "";
-      if (!src) continue;
-      grouped[entry.id] = grouped[entry.id] ?? [];
-      if (grouped[entry.id].length < 3) {
-        grouped[entry.id].push({
-          id: text(row, ["id", "slug"], ""),
-          src,
-          caption: text(row, ["caption", "alt"], "REGISTO"),
-          tag: raw,
-        });
-      }
-    }
-    return grouped;
-  } catch {
-    return {};
+  const grouped:Record<string,CampingGalleryItem[]>={};
+  const media=await getLiveRevelationMedia();
+  for(const item of media) {
+    const tag=(item.tag || item.roll || "").toUpperCase();
+    const entry=Object.values(ROOM_ALIAS).find(value=>value.tag===tag);
+    if(!entry) continue;
+    const src=item.type==="video" ? item.poster : item.src;
+    if(!src) continue;
+    const list=grouped[entry.id] ??= [];
+    if(list.length<3) list.push({id:item.id,src,caption:item.caption || item.alt,tag});
   }
+  return grouped;
 }
 
 export async function createPublicLiveNotification(input: { contactType: "whatsapp" | "email"; contactValue: string }) {

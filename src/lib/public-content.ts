@@ -1,65 +1,38 @@
 import { ARTISTS, type Artist } from "@/lib/artists";
-import { getPublicSupabaseConfig } from "@/lib/supabase-public";
-
-type DbArtist = {
-  id: string;
-  slug: string;
-  code: string;
-  name: string;
-  bio: string;
-  frase: string;
-  faixas: string[];
-  role: string;
-  studio: string;
-  edition: string;
-  presence: string;
-  spotify_artist_id: string;
-  status: string;
-};
-
-async function getJson<T>(path: string): Promise<T> {
+import { getPublicSupabaseConfig, publicSupabaseHeaders } from "@/lib/supabase-public";
+type DbArtist = { id:string; slug:string; code:string; name:string; bio:string; frase:string; faixas:string[]; role:string; studio:string; edition:string; presence:string; spotify_artist_id:string|null; photo_url:string|null; status:string };
+type DbRelease = { id:string; artist_id:string; position:number; title:string; youtube_id:string|null };
+async function getJson<T>(path:string):Promise<T> {
   const cfg = getPublicSupabaseConfig();
-  if (!cfg) throw new Error("Supabase content configuration missing.");
-  const response = await fetch(cfg.url + path, { headers: { apikey: cfg.key } });
+  const response = await fetch(cfg.url + path, { headers:publicSupabaseHeaders(cfg.key), signal:AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("Supabase content request failed.");
-  return (await response.json()) as T;
+  return await response.json() as T;
 }
-
-// Keep the new roster and portraits authoritative even when the shared
-// XOYENS database has not yet received the new edition's content.
-export async function getLiveArtists(): Promise<Artist[]> {
+export function mapBigOnzeArtists(rows:DbArtist[], releases:DbRelease[]):Artist[] {
+  return rows.map(row => ({
+    id:row.id, slug:row.slug, code:row.code, name:row.name, status:row.status,
+    bio:row.bio ?? "", frase:row.frase ?? "", faixas:row.faixas ?? [], role:row.role ?? "",
+    studio:row.studio ?? "", edition:row.edition ?? "01", presence:row.presence ?? "",
+    img:row.photo_url || ARTISTS.find(a=>a.slug===row.slug)?.img || "",
+    spotifyArtistId:row.spotify_artist_id ?? "",
+    youtube:releases.filter(r=>r.artist_id===row.id && /^[A-Za-z0-9_-]{11}$/.test(r.youtube_id ?? "")).sort((a,b)=>a.position-b.position).map(r=>({id:r.id,youtubeId:r.youtube_id!,label:r.title}))
+  }));
+}
+export async function getLiveArtists():Promise<Artist[]> {
   try {
-    const rows = await getJson<DbArtist[]>("/rest/v1/artists?select=*&status=eq.published&order=code.asc");
-    return ARTISTS.map((artist) => {
-      // Both identifiers must agree: never attach previous-edition material.
-      const row = rows.find((item) => item.slug === artist.slug && item.code === artist.code);
-      if (!row) return artist;
-      return {
-        ...artist,
-        id: row.id,
-        status: row.status,
-        bio: row.bio ?? "",
-        frase: row.frase ?? "",
-        faixas: row.faixas ?? [],
-        role: row.role ?? "",
-        studio: row.studio ?? "",
-        presence: row.presence ?? "",
-        // The 68 explicitly supplied BigOnze links are canonical for this branch.
-        spotifyArtistId: artist.spotifyArtistId,
-        youtube: artist.youtube,
-      };
-    });
+    const [rows,releases] = await Promise.all([
+      getJson<DbArtist[]>("/rest/v1/bigonze_artists?select=*&status=eq.published&order=position.asc,code.asc"),
+      getJson<DbRelease[]>("/rest/v1/bigonze_artist_releases?select=id,artist_id,position,title,youtube_id&status=eq.published&order=position.asc")
+    ]);
+    return mapBigOnzeArtists(rows,releases);
   } catch {
-    return ARTISTS;
+    return import.meta.env.DEV || import.meta.env.MODE==="test" ? ARTISTS : [];
   }
 }
-
-export async function getLiveArtistBySlug(slug: string): Promise<Artist | null> {
-  if (!ARTISTS.some((artist) => artist.slug === slug)) return null;
-  return (await getLiveArtists()).find((artist) => artist.slug === slug) ?? null;
+export async function getLiveArtistBySlug(slug:string):Promise<Artist|null> {
+  return (await getLiveArtists()).find(a=>a.slug===slug) ?? null;
 }
-
-export async function getLiveArtistChannels(slug: string) {
-  const artist = await getLiveArtistBySlug(slug);
-  return artist ? { spotifyArtistId: artist.spotifyArtistId, youtube: artist.youtube } : null;
+export async function getLiveArtistChannels(slug:string) {
+  const artist=await getLiveArtistBySlug(slug);
+  return artist ? {spotifyArtistId:artist.spotifyArtistId,youtube:artist.youtube}:null;
 }

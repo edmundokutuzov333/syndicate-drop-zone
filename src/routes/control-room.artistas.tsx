@@ -45,13 +45,15 @@ function ControlRoomArtists() {
   const [role, setRole] = useState<ControlRoomRole | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
   const [busy, setBusy] = useState(true);
+  const [loadError,setLoadError] = useState("");
 
   const load = async () => {
     setBusy(true);
+    setLoadError("");
     try {
       const [artistRows, releaseRows, session] = await Promise.all([
-        adminQuery<Artist[]>("/rest/v1/artists?select=*&order=code.asc"),
-        adminQuery<Release[]>("/rest/v1/artist_releases?select=*&order=position.asc"),
+        adminQuery<Artist[]>("/rest/v1/bigonze_artists?select=*&order=code.asc"),
+        adminQuery<Release[]>("/rest/v1/bigonze_artist_releases?select=*&order=position.asc"),
         getControlRoomSession(),
       ]);
       setArtists(artistRows);
@@ -59,6 +61,8 @@ function ControlRoomArtists() {
       setRole(session?.role ?? null);
       setPreviewMode(isPublicPreviewSession(session));
       setSelected((current) => current ? artistRows.find((item) => item.id === current.id) ?? null : artistRows[0] ?? null);
+    } catch(error) {
+      setLoadError(error instanceof Error ? error.message : "Falha a carregar artistas.");
     } finally {
       setBusy(false);
     }
@@ -91,6 +95,7 @@ function ControlRoomArtists() {
         busy={busy}
       />
 
+      {loadError && <p role="alert" className="mt-4 text-red-400">{loadError}</p>}
       <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <section className="min-w-0 border border-white/10 bg-[#0d0d0d]">
           <div className="border-b border-white/10 p-4">
@@ -192,15 +197,17 @@ function ArtistEditor({
 
   const save = async () => {
     if (!canEdit) return;
+    if (form.spotify_artist_id && !/^[A-Za-z0-9]{22}$/.test(form.spotify_artist_id)) throw new Error("ID SPOTIFY INVÁLIDO");
+    if (releaseForm.some(r=>r.youtube_id && !/^[A-Za-z0-9_-]{11}$/.test(r.youtube_id))) throw new Error("ID YOUTUBE INVÁLIDO");
     setStatus("A GUARDAR...");
-    await adminQuery("/rest/v1/artists?id=eq." + encodeURIComponent(artist.id), {
+    await adminQuery("/rest/v1/bigonze_artists?id=eq." + encodeURIComponent(artist.id), {
       method: "PATCH",
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify(form),
     });
 
     for (const id of removedReleaseIds) {
-      await adminQuery("/rest/v1/artist_releases?id=eq." + encodeURIComponent(id), {
+      await adminQuery("/rest/v1/bigonze_artist_releases?id=eq." + encodeURIComponent(id), {
         method: "DELETE",
         headers: { Prefer: "return=minimal" },
       });
@@ -215,13 +222,13 @@ function ArtistEditor({
         status: release.status,
       };
       if (release.id) {
-        await adminQuery("/rest/v1/artist_releases?id=eq." + encodeURIComponent(release.id), {
+        await adminQuery("/rest/v1/bigonze_artist_releases?id=eq." + encodeURIComponent(release.id), {
           method: "PATCH",
           headers: { Prefer: "return=minimal" },
           body: JSON.stringify(payload),
         });
       } else {
-        await adminQuery("/rest/v1/artist_releases", {
+        await adminQuery("/rest/v1/bigonze_artist_releases", {
           method: "POST",
           headers: { Prefer: "return=minimal" },
           body: JSON.stringify(payload),

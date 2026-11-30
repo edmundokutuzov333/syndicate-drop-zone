@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { SIZES, TAPES } from "@/lib/data";
+import { TAPES } from "@/lib/data";
 import { KEY_LISTEN_SECONDS } from "@/lib/config";
 import { canEnterMerch, keyLeftMs } from "@/lib/key";
 import { createPublicMerchReservation, getLiveMerchProducts, getLiveTapes, type LiveMerchProduct } from "@/lib/site-content";
@@ -55,6 +55,10 @@ function Merch() {
   const previousKey = useRef(armed);
   const { merch, tapes } = Route.useLoaderData();
   const p = merch[sel];
+  const selectedVariant = p?.variants.find(v=>v.size===size);
+  const variantStock = selectedVariant ? Math.max(0,selectedVariant.stockTotal-selectedVariant.stockReserved-selectedVariant.stockSold) : 0;
+  const [reservedVariant,setReservedVariant] = useState<string|null>(null);
+  useEffect(()=>{ if(p && !p.variants.some(v=>v.size===size)) setSize(p.variants[0]?.size ?? ""); },[p,size]);
 
   useEffect(() => {
     tape.setQueue(tapes);
@@ -77,30 +81,31 @@ function Merch() {
   }, []);
 
   const reserve = async () => {
-    if (!p || reservationState === "sending" || !armed) return;
+    if (!p || !selectedVariant || variantStock<1 || reservedVariant===selectedVariant.id || reservationState === "sending" || !armed) return;
     setReservationState("sending");
     setReservationMessage("");
     try {
-      track("cart_add", { product: p.id, size: p.n === "04" ? "ÚNICO" : size });
-      const variant = p.variants.find((item) => item.size === (p.n === "04" ? "ÚNICO" : size)) ?? p.variants[0];
+      track("cart_add", { product: p.id, size: size });
+      const variant = selectedVariant;
       const row = await createPublicMerchReservation({
         productId: p.id,
         productName: p.name,
         variantId: variant?.id ?? null,
-        size: p.n === "04" ? "ÚNICO" : size,
+        size: size,
         alias,
         price: p.price,
       });
+      setReservedVariant(selectedVariant.id);
       printer();
       const reference = String(row.code ?? row.reference ?? row.reservation_code ?? row.id ?? "RESERVA");
       const serialRaw = Number(row.serial_number ?? row.unit_number ?? row.number ?? 0);
-      track("reserve", { product: p.id, size: p.n === "04" ? "ÚNICO" : size });
+      track("reserve", { product: p.id, size: size });
       track("proof_sent", { product: p.id, reference: reference.slice(-10) });
       setReceipt({
-        code: reference.slice(-10).toUpperCase(),
+        code: reference.toUpperCase(),
         serial: Number.isFinite(serialRaw) && serialRaw > 0 ? serialRaw : 0,
         item: p,
-        size: p.n === "04" ? "ÚNICO" : size,
+        size: size,
         at: new Date().toLocaleString("pt-PT"),
       });
       setReservationState("idle");
@@ -119,7 +124,7 @@ function Merch() {
 
   return (
     <main className="relative mx-auto max-w-7xl px-4 pb-24 pt-12 md:px-8">
-      {!canOpen && (
+      {!canOpen && visibleTapes.length > 0 && (
         <dialog open aria-labelledby="merch-gate-title" className="fixed inset-0 z-[70] h-full w-full overflow-y-auto border-0 bg-black/95 p-4 backdrop-blur-sm md:p-8" aria-modal="true">
           <div className="mx-auto flex min-h-full max-w-4xl items-center justify-center py-12">
             <section className="w-full border-2 border-blood bg-background/95 shadow-[0_30px_100px_rgba(0,0,0,.75)]">
@@ -177,15 +182,15 @@ function Merch() {
         {canOpen && <span className="border border-blood px-2 py-1 font-mono text-[9px] tracking-widest text-blood">{openedStamp ? "ABERTO" : keyLabel}</span>}
       </div>
 
-      {canOpen && !p && <section className="mt-10 border border-border p-6 font-mono text-xs leading-6 text-muted-foreground">CATÁLOGO EM PREPARAÇÃO. NÃO EXISTEM PRODUTOS PUBLICADOS COM STOCK CONFIRMADO.</section>}
-      {canOpen && p && (
+      {!p && <section className="mt-10 border border-border p-6 font-mono text-xs leading-6 text-muted-foreground">CATÁLOGO EM PREPARAÇÃO. NÃO EXISTEM PRODUTOS PUBLICADOS COM STOCK CONFIRMADO.</section>}
+      {p && (
       <div className="mt-10 grid gap-8 lg:grid-cols-[1.3fr_1fr]">
         <div>
           <div className="relative aspect-square border border-border">
             <HalftoneCanvas src={p.img} alt={p.name} mode={mode} className="h-full w-full" />
             <div className="pointer-events-none absolute inset-4 border border-foreground/20" />
             <span className="absolute left-6 top-6 text-xs">{mode === "normal" ? "ÓPTICA PADRÃO" : mode === "noturna" ? "VISÃO NOTURNA · IR 850nm" : "RAIO-X · INSPEÇÃO DE COSTURAS"}</span>
-            <span className="absolute bottom-6 right-6 text-xs text-blood">LOTE {p.n} · {p.left}/333</span>
+            <span className="absolute bottom-6 right-6 text-xs text-blood">LOTE {p.n} · {p.left} DISPONÍVEIS</span>
           </div>
           <div className="mt-2 grid grid-cols-3 border border-border">
             {(["normal", "noturna", "raiox"] as Mode[]).map((modeOption) => (
@@ -208,15 +213,15 @@ function Merch() {
           <h2 className="font-stamp text-3xl">{p.name}</h2>
           <p className="mt-2 text-2xl font-bold">MT {p.price.toLocaleString("pt-MZ")}</p>
           <ul className="mt-6 space-y-2 border-y border-border py-4 text-sm">{p.detail.map((detail) => <li key={detail}><span className="text-blood">▸</span> {detail}</li>)}</ul>
-          {p.n !== "04" && (
+          {p.variants.length > 0 && (
             <div className="mt-6">
               <p className="mb-2 text-xs text-muted-foreground">TAMANHO</p>
-              <div className="flex gap-2">{SIZES.map((sizeOption) => <button key={sizeOption} type="button" onClick={() => setSize(sizeOption)} className={"h-10 w-12 border text-sm " + (size === sizeOption ? "border-blood text-blood" : "border-border")}>{sizeOption}</button>)}</div>
+              <div className="flex gap-2">{p.variants.map((variant) => <button key={variant.id} type="button" aria-pressed={size===variant.size} disabled={variant.stockTotal-variant.stockReserved-variant.stockSold<=0} onClick={() => setSize(variant.size)} className={"h-10 w-12 border text-sm " + (size === variant.size ? "border-blood text-blood" : "border-border")}>{variant.size}</button>)}</div>
             </div>
           )}
           <label className="mt-6 text-xs text-muted-foreground" htmlFor="merch-alias">CODINOME DO RECEPTOR</label>
           <input id="merch-alias" value={alias} onChange={(event) => setAlias(event.target.value.toUpperCase())} maxLength={20} placeholder="ANÔNIMO" className="mt-2 border border-border bg-transparent px-3 py-3 text-sm outline-none focus:border-blood" />
-          <button type="button" onClick={() => void reserve()} disabled={reservationState === "sending" || !canOpen} className="mt-6 bg-blood py-4 font-stamp text-lg text-primary-foreground hover:opacity-85 disabled:cursor-wait disabled:opacity-60">RESERVAR UNIDADE</button>
+          <button type="button" onClick={() => void reserve()} disabled={reservationState === "sending" || !canOpen || variantStock<1 || reservedVariant===selectedVariant?.id} className="mt-6 bg-blood py-4 font-stamp text-lg text-primary-foreground hover:opacity-85 disabled:cursor-wait disabled:opacity-60">{variantStock<1 ? "STOCK POR CONFIRMAR" : reservedVariant===selectedVariant?.id ? "UNIDADE RESERVADA" : "RESERVAR UNIDADE"}</button>
           <p className="mt-2 text-[10px] text-muted-foreground">{reservationState === "sending" ? "a registar a reserva..." : member ? "pré-reserva de sindicalizado — registo real no Control Room." : "reserva real no Control Room — pagamento liberado no dia do drop."}</p>
           {reservationState === "error" && <p className="mt-2 border border-blood/50 bg-blood/5 p-3 text-[10px] text-blood">{reservationMessage}</p>}
           {receipt && (
