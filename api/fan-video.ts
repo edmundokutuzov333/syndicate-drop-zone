@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { access, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -101,6 +101,8 @@ function readRequestBody(request: ApiRequest): VideoRequest | null {
 }
 
 function getClientAddress(request: ApiRequest): string {
+  const vercelIp = request.headers["x-vercel-forwarded-for"];
+  if (process.env.VERCEL === "1" && typeof vercelIp === "string" && vercelIp.trim()) return vercelIp.split(",")[0]!.trim();
   const realIp = request.headers["x-real-ip"];
   if (typeof realIp === "string" && realIp.trim()) return realIp.trim();
   const forwarded = request.headers["x-forwarded-for"];
@@ -112,7 +114,7 @@ function getClientAddress(request: ApiRequest): string {
 
 const requestHistory = new Map<string, number[]>();
 
-function isRateLimited(address: string): boolean {
+function isLocallyRateLimited(address: string): boolean {
   const now = Date.now();
   const threshold = now - 10 * 60 * 1000;
   const recent = (requestHistory.get(address) ?? []).filter((timestamp) => timestamp > threshold);
@@ -129,6 +131,28 @@ function isRateLimited(address: string): boolean {
     }
   }
   return false;
+}
+
+// The production quota is enforced atomically by PostgreSQL across Vercel instances.
+async function isRateLimited(address: string): Promise<boolean> {
+  const url = process.env.FAN_VIDEO_LIMIT_URL;
+  const key = process.env.FAN_VIDEO_LIMIT_KEY;
+  const secret = process.env.FAN_VIDEO_LIMIT_SECRET;
+  if (!url || !key || !secret) {
+    if (process.env.VERCEL === "1" || process.env.NODE_ENV === "production") throw new FanVideoError("QUOTA_UNAVAILABLE","O serviço de controlo de vídeos está temporariamente indisponível.",503);
+    return isLocallyRateLimited(address);
+  }
+  const clientKey = createHmac("sha256",secret).update(address).digest("hex");
+  const response = await fetch(url.replace(/\/+$/,"")+"/rest/v1/rpc/consume_fan_video_quota",{
+    method:"POST",
+    headers:{"apikey":key,"Content-Type":"application/json"},
+    body:JSON.stringify({p_secret:secret,p_client_key:clientKey}),
+    signal:AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new FanVideoError("QUOTA_UNAVAILABLE","O serviço de controlo de vídeos está temporariamente indisponível.",503);
+  const allowed:unknown=await response.json();
+  if(typeof allowed!=="boolean") throw new FanVideoError("QUOTA_UNAVAILABLE","O serviço de controlo de vídeos devolveu uma resposta inválida.",503);
+  return !allowed;
 }
 
 function runFfmpeg(args: string[], requestId: string): Promise<void> {
@@ -255,13 +279,21 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     return;
   }
 
-  if (isRateLimited(getClientAddress(request))) {
-    response.setHeader("Retry-After", "600");
-    respondJson(response, 429, { code: "RATE_LIMITED", error: "Atingiste o limite temporário de vídeos. Tenta novamente daqui a alguns minutos." });
+  // Reserve the local slot before awaiting the shared quota to avoid concurrent races.
+  activeRenders += 1;
+  try {
+    if (await isRateLimited(getClientAddress(request))) {
+      activeRenders -= 1;
+      response.setHeader("Retry-After","600");
+      respondJson(response,429,{code:"RATE_LIMITED",error:"Atingiste o limite temporário de vídeos. Tenta novamente daqui a alguns minutos."});
+      return;
+    }
+  } catch {
+    activeRenders -= 1;
+    response.setHeader("Retry-After","15");
+    respondJson(response,503,{code:"QUOTA_UNAVAILABLE",error:"O serviço de controlo de vídeos está temporariamente indisponível. Tenta novamente."});
     return;
   }
-
-  activeRenders += 1;
   let workDirectory = "";
   try {
     phase = "resolve-audio";

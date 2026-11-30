@@ -1797,6 +1797,10 @@ export type Database = {
       }
     }
     Functions: {
+      consume_fan_video_quota: {
+        Args: { p_client_key: string; p_secret: string }
+        Returns: boolean
+      }
       create_live_notification: {
         Args: {
           p_contact_type: string
