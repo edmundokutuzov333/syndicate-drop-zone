@@ -1,3 +1,4 @@
+import { EDITION, rejectSharedWrite } from "@/lib/edition";
 import { z } from "zod";
 import { getPublicSupabaseConfig, publicSupabaseHeaders } from "@/lib/supabase-public";
 
@@ -31,6 +32,7 @@ async function rpc<T>(name: string, body: Record<string, unknown>): Promise<T> {
 }
 
 export async function submitPartnershipRequest(input: PartnershipRequest): Promise<void> {
+  if (EDITION.preview) rejectSharedWrite();
   const parsed = PartnershipRequestSchema.safeParse(input);
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos.");

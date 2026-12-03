@@ -1,3 +1,4 @@
+import { EDITION, rejectSharedWrite } from "@/lib/edition";
 import { getPublicSupabaseConfig, publicSupabaseHeaders } from "@/lib/supabase-public";
 
 export type MemberPublic = {
@@ -56,6 +57,7 @@ export async function joinUnion(input: {
   referredBy?: string | null;
   signaturePresent: boolean;
 }): Promise<JoinResult> {
+  if (EDITION.preview) rejectSharedWrite();
   type JoinUnionRow = { code: string | null; member_number: number | null; alias: string | null; since: string | null; already_member: boolean };
   const payload = await rpc<JoinUnionRow[] | JoinUnionRow>("join_union", {
     p_alias: input.alias, p_contact_type: input.contactType, p_contact_value: input.contactValue,

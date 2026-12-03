@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, Copy, Download, Loader2, Pause, Play, Share2, Upload, Video } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import selo from "@/assets/brand/sindicato-selo.png.asset.json";
+import { EDITION } from "@/lib/edition";
 import { downloadFanCard, downloadVideoBlob, drawFanCard, shareFanCard } from "@/lib/fan-card";
 import { fanPublic, getStoredFanCode, registerFan, storeFanCode, type FanPublic } from "@/lib/fan-membership";
 import { track } from "@/lib/track";
@@ -136,7 +136,7 @@ export function Filiacao() {
 
   useEffect(() => {
     let active = true;
-    void loadImage(selo.url)
+    void loadImage(EDITION.logo)
       .then((image) => { if (active) setStampImage(image); })
       .catch(() => { if (active) setStampImage(null); });
     return () => { active = false; };
@@ -359,7 +359,7 @@ export function Filiacao() {
   return (
     <main className="mx-auto max-w-6xl px-4 pb-28 pt-10 md:px-8">
       <header className="border-y border-border py-5">
-        <p className="font-mono text-[10px] tracking-[0.24em] text-blood">SINDICATO DO TRAP // COMUNIDADE</p>
+        <p className="font-mono text-[10px] tracking-[0.24em] text-blood">TUPRATU × PHANTOM // COMUNIDADE</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-gothic text-6xl leading-[0.85] md:text-8xl">Cartão de Fã.</h1>
@@ -371,6 +371,7 @@ export function Filiacao() {
         </div>
       </header>
 
+      <div className="tpt-fan-banner"><div><strong className="text-xl">O TEU CARTÃO. A TUA VOZ.</strong><p className="mt-2 text-xs">Cria e exporta o cartão nesta pré-visualização. O registo é local, sem alterar a comunidade BigOnze.</p></div><img src={EDITION.logo} alt="Tu Pra Tu Podcast" /></div>
       {loadingExisting && !card && (
         <div className="mt-8 flex items-center gap-3 border border-border p-4 font-mono text-xs text-muted-foreground" role="status">
           <Loader2 className="animate-spin" size={16} /> A ABRIR O TEU CARTÃO...
@@ -458,7 +459,7 @@ export function Filiacao() {
             <div className="mt-4 grid gap-2">
               <button type="button" onClick={() => void downloadPng()} disabled={!photo} className="flex min-h-12 items-center justify-center gap-2 border border-blood bg-blood px-4 py-3 font-mono text-[10px] tracking-[0.14em] text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"><Download size={15} /> DESCARREGAR IMAGEM PNG</button>
               <button type="button" onClick={() => void sharePng()} disabled={!photo} className="flex min-h-12 items-center justify-center gap-2 border border-border px-4 py-3 font-mono text-[10px] tracking-[0.14em] hover:border-blood disabled:cursor-not-allowed disabled:opacity-50"><Share2 size={15} /> PARTILHAR PNG</button>
-              <button type="button" onClick={() => void copyLink()} className="flex min-h-12 items-center justify-center gap-2 border border-border px-4 py-3 font-mono text-[10px] tracking-[0.14em] hover:border-blood"><Copy size={15} /> COPIAR LINK DO CARTÃO</button>
+              <button type="button" onClick={() => void copyLink()} className="flex min-h-12 items-center justify-center gap-2 border border-border px-4 py-3 font-mono text-[10px] tracking-[0.14em] hover:border-blood"><Copy size={15} /> COPIAR LINK DE PREVIEW (NESTE DISPOSITIVO)</button>
               {shareState && <p role="status" className="break-words text-center font-mono text-[9px] leading-5 text-blood">{shareState}</p>}
             </div>
           </div>

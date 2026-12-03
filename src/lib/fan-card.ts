@@ -1,191 +1,38 @@
 import type { FanPublic } from "@/lib/fan-membership";
 
-const WIDTH = 1080;
-const HEIGHT = 1920;
-const INK = "#101010";
-const PAPER = "#eee7da";
-const RED = "#bd252b";
+import { EDITION } from "@/lib/edition";
 
-export function drawFanCard(canvas: HTMLCanvasElement, fan: FanPublic, photo: HTMLImageElement, stamp?: HTMLImageElement | null): void {
-  if (!photo) throw new Error("A fotografia é obrigatória para criar o cartão.");
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Não foi possível preparar o cartão.");
-
-  const background = context.createLinearGradient(0, 0, WIDTH, HEIGHT);
-  background.addColorStop(0, "#191717");
-  background.addColorStop(0.55, INK);
-  background.addColorStop(1, "#241012");
-  context.fillStyle = background;
-  context.fillRect(0, 0, WIDTH, HEIGHT);
-
-  context.fillStyle = RED;
-  for (let x = -120; x < WIDTH + 200; x += 76) {
-    context.beginPath();
-    context.moveTo(x, 0);
-    context.lineTo(x + 26, 0);
-    context.lineTo(x + 70, 44);
-    context.lineTo(x + 44, 44);
-    context.closePath();
-    context.fill();
-  }
-
-  context.strokeStyle = "#ffffff14";
-  context.lineWidth = 1;
-  for (let y = 90; y < HEIGHT; y += 42) {
-    context.beginPath();
-    context.moveTo(48, y);
-    context.lineTo(WIDTH - 48, y);
-    context.stroke();
-  }
-
-  context.fillStyle = PAPER;
-  context.textBaseline = "top";
-  context.font = '700 30px "Space Mono", monospace';
-  context.fillText("O SINDICATO DO TRAP", 72, 82);
-  context.textAlign = "right";
-  context.fillStyle = RED;
-  context.fillText("FÃ Nº " + String(fan.fanNumber).padStart(4, "0"), WIDTH - 72, 82);
-  context.textAlign = "left";
-
-  context.fillStyle = RED;
-  context.font = '84px "Pirata One", serif';
-  context.fillText("SINDIIICALIZADO", 72, 174);
-
-  context.strokeStyle = RED;
-  context.lineWidth = 5;
-  context.strokeRect(72, 366, WIDTH - 144, 740);
-  context.fillStyle = "#1d1b1b";
-  context.fillRect(80, 374, WIDTH - 160, 724);
-
-  const sourceWidth = photo.naturalWidth || photo.width;
-  const sourceHeight = photo.naturalHeight || photo.height;
-  const crop = Math.max((WIDTH - 160) / sourceWidth, 724 / sourceHeight);
-  const drawWidth = sourceWidth * crop;
-  const drawHeight = sourceHeight * crop;
-  context.save();
-  context.beginPath();
-  context.rect(80, 374, WIDTH - 160, 724);
-  context.clip();
-  context.filter = "grayscale(1) contrast(1.45) brightness(0.92)";
-  context.drawImage(photo, 80 + ((WIDTH - 160) - drawWidth) / 2, 374 + (724 - drawHeight) / 2, drawWidth, drawHeight);
-  context.filter = "none";
-  context.fillStyle = "rgba(8, 8, 8, 0.20)";
-  context.fillRect(80, 374, WIDTH - 160, 724);
-
-  // Match the artists' halftone print, photocopy wear and crushed shadows.
-  const halftoneTile = document.createElement("canvas");
-  halftoneTile.width = 4;
-  halftoneTile.height = 4;
-  const tileContext = halftoneTile.getContext("2d");
-  if (tileContext) {
-    tileContext.fillStyle = "rgba(0, 0, 0, 0.68)";
-    tileContext.beginPath();
-    tileContext.arc(2, 2, 0.9, 0, Math.PI * 2);
-    tileContext.fill();
-    const pattern = context.createPattern(halftoneTile, "repeat");
-    if (pattern) {
-      context.fillStyle = pattern;
-      context.globalAlpha = 0.85;
-      context.fillRect(80, 374, WIDTH - 160, 724);
-      context.globalAlpha = 1;
-    }
-  }
-
-  const xeroxShade = context.createLinearGradient(80, 374, 80, 1098);
-  xeroxShade.addColorStop(0, "rgba(255, 255, 255, 0.03)");
-  xeroxShade.addColorStop(0.48, "rgba(0, 0, 0, 0.02)");
-  xeroxShade.addColorStop(1, "rgba(0, 0, 0, 0.48)");
-  context.fillStyle = xeroxShade;
-  context.fillRect(80, 374, WIDTH - 160, 724);
-
-  // Repeat the official seal like the overprinted stamps in the artist dossiers.
-  if (stamp) {
-    context.save();
-    context.globalAlpha = 0.94;
-    context.translate(905, 936);
-    context.rotate(-0.19);
-    context.drawImage(stamp, -82, -82, 164, 164);
-    context.restore();
-
-    context.save();
-    context.globalAlpha = 0.76;
-    context.translate(178, 485);
-    context.rotate(0.14);
-    context.drawImage(stamp, -58, -58, 116, 116);
-    context.restore();
-  }
-  context.restore();
-
-  context.fillStyle = INK;
-  context.fillRect(102, 1000, WIDTH - 204, 210);
-  context.strokeStyle = PAPER;
-  context.lineWidth = 3;
-  context.strokeRect(102, 1000, WIDTH - 204, 210);
-  context.fillStyle = RED;
-  context.font = '700 22px "Space Mono", monospace';
-  context.fillText("NOME / APELIDO", 132, 1026);
-  context.fillStyle = PAPER;
-  let aliasSize = 66;
-  context.font = aliasSize + 'px "Pirata One", serif';
-  while (context.measureText(fan.alias).width > WIDTH - 270 && aliasSize > 32) {
-    aliasSize -= 2;
-    context.font = aliasSize + 'px "Pirata One", serif';
-  }
-  context.fillText(fan.alias, 132, 1066);
-
-  context.fillStyle = PAPER;
-  context.font = '700 22px "Space Mono", monospace';
-  context.fillText("CÓDIGO " + fan.code, 72, 1250);
-  context.textAlign = "right";
-  context.fillStyle = RED;
-  context.fillText("DESDE " + new Date(fan.since).toLocaleDateString("pt-PT"), WIDTH - 72, 1250);
-  context.textAlign = "left";
-
-  context.fillStyle = INK;
-  context.fillRect(68, 1378, WIDTH - 136, 250);
-  context.strokeStyle = RED;
-  context.lineWidth = 4;
-  context.strokeRect(68, 1378, WIDTH - 136, 250);
-  context.fillStyle = PAPER;
-  context.font = '700 19px "Space Mono", monospace';
-  context.fillText("FREQUÊNCIA 808 // O SOM DO SINDICATO", 92, 1342);
-  context.strokeStyle = RED;
-  context.lineWidth = 8;
-  for (let index = 0; index < 70; index += 1) {
-    const wave = Math.abs(Math.sin(index * 0.42) * Math.cos(index * 0.19));
-    const barHeight = 20 + wave * 155;
-    const x = 94 + index * 12.7;
-    context.beginPath();
-    context.moveTo(x, 1504 - barHeight / 2);
-    context.lineTo(x, 1504 + barHeight / 2);
-    context.stroke();
-  }
-
-  context.save();
-  context.translate(WIDTH - 210, 1740);
-  context.rotate(-0.12);
-  context.strokeStyle = RED;
-  context.lineWidth = 8;
-  context.strokeRect(-120, -62, 240, 124);
-  context.fillStyle = RED;
-  context.textAlign = "center";
-  context.font = '700 30px "Special Elite", monospace';
-  context.fillText("APROVADO", 0, -19);
-  context.font = '700 17px "Space Mono", monospace';
-  context.fillText("FÃ SDT", 0, 19);
-  context.restore();
-
-  context.fillStyle = PAPER;
-  context.font = '700 26px "Space Mono", monospace';
-  context.fillText("RESPEITO. APOIO. CRÉDITO. UNIÃO.", 72, 1715);
-  context.fillStyle = RED;
-  context.font = '700 21px "Space Mono", monospace';
-  context.fillText("NINGUÉM SAI SEM O DISCO.", 72, 1762);
-  context.fillStyle = "#a9a39a";
-  context.font = '18px "Space Mono", monospace';
-  context.fillText("CARTÃO DE FÃ · 1ª EDIÇÃO · MAPUTO", 72, 1834);
+const WIDTH=1080,HEIGHT=1920;
+export function drawFanCard(canvas:HTMLCanvasElement,fan:FanPublic,photo:HTMLImageElement,stamp?:HTMLImageElement|null):void {
+ if(!photo)throw new Error("A fotografia é obrigatória para criar o cartão.");
+ canvas.width=WIDTH;canvas.height=HEIGHT;
+ const c=canvas.getContext("2d");if(!c)throw new Error("Não foi possível preparar o cartão.");
+ const {yellow,ink,paper,blue,red}=EDITION;
+ c.fillStyle=yellow;c.fillRect(0,0,WIDTH,HEIGHT);
+ c.fillStyle=ink;c.fillRect(0,0,WIDTH,18);c.fillRect(0,1760,WIDTH,160);
+ c.fillStyle=blue;c.fillRect(0,340,WIDTH,18);
+ c.fillStyle=ink;c.fillRect(72,376,952,783);c.fillStyle=paper;c.fillRect(52,356,952,783);
+ const x=72,y=376,w=912,h=743;const pw=photo.naturalWidth||photo.width,ph=photo.naturalHeight||photo.height;
+ if(!pw||!ph)throw new Error("Fotografia indisponível.");
+ const scale=Math.max(w/pw,h/ph),dw=pw*scale,dh=ph*scale;
+ c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.filter="grayscale(55%) contrast(1.15)";c.drawImage(photo,x+(w-dw)/2,y+(h-dh)/2,dw,dh);c.filter="none";
+ c.fillStyle="#11182718";c.fillRect(x,y,w,h);c.fillStyle="#0c0c131c";
+ for(let yy=y;yy<y+h;yy+=7)for(let xx=x;xx<x+w;xx+=7){c.beginPath();c.arc(xx,yy,1,0,Math.PI*2);c.fill();}
+ c.restore();
+ c.fillStyle=ink;c.font='700 28px "Space Mono",monospace';c.fillText("EDIÇÃO ESPECIAL  /  MAPUTO",56,68);
+ if(stamp?.naturalWidth){const ratio=stamp.naturalWidth/stamp.naturalHeight;const sw=340,sh=sw/ratio;c.drawImage(stamp,55,90,sw,sh);}
+ c.fillStyle=ink;c.textAlign="right";c.font='900 78px Arial,sans-serif';c.fillText("FÃ",1024,180);c.font='700 29px "Space Mono",monospace';c.fillText("PRÉ-VISUALIZAÇÃO",1024,230);c.fillText("TUPRATU × PHANTOM",1024,274);c.textAlign="left";
+ c.fillStyle=ink;c.fillRect(52,1085,976,219);c.fillStyle=blue;c.fillRect(52,1085,13,219);
+ c.fillStyle=yellow;c.font='700 24px "Space Mono",monospace';c.fillText("NOME / APELIDO",88,1135);
+ c.fillStyle=paper;let size=86;c.font='900 '+size+'px Arial,sans-serif';while(c.measureText(fan.alias).width>900&&size>30){size-=2;c.font='900 '+size+'px Arial,sans-serif';}c.fillText(fan.alias,88,1232);
+ c.fillStyle=ink;c.font='700 24px "Space Mono",monospace';c.fillText("CÓDIGO "+fan.code,68,1343);c.textAlign="right";c.fillText(new Date(fan.since).toLocaleDateString("pt-PT"),1012,1343);c.textAlign="left";
+ // Preserve the encoder waveform bounds and original soundtrack selection.
+ c.fillStyle=ink;c.fillRect(68,1378,944,250);c.strokeStyle=red;c.lineWidth=4;c.strokeRect(68,1378,944,250);c.strokeStyle=yellow;c.lineWidth=7;
+ for(let i=0;i<70;i++){const v=20+Math.abs(Math.sin(i*.42)*Math.cos(i*.19))*155;const px=94+i*12.7;c.beginPath();c.moveTo(px,1503-v/2);c.lineTo(px,1503+v/2);c.stroke();}
+ c.fillStyle=ink;c.font='900 43px Arial,sans-serif';c.fillText("DA CONVERSA À CABINE.",68,1690);
+ c.font='700 22px "Space Mono",monospace';c.fillText("FREQUÊNCIA 808 · CARTÃO DE FÃ",68,1734);
+ c.fillStyle=paper;c.font='700 27px "Space Mono",monospace';c.fillText("TUPRATU PODCAST × PHANTOM",68,1833);
+ c.fillStyle=yellow;c.font='700 20px "Space Mono",monospace';c.fillText("CARTÃO DE PREVIEW · NÃO É UM REGISTO OFICIAL",68,1876);
 }
 
 export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {

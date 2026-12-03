@@ -1,3 +1,4 @@
+import { EDITION } from "@/lib/edition";
 import { getPublicSupabaseConfig, publicSupabaseHeaders } from "@/lib/supabase-public";
 import { getAnalyticsSessionId } from "@/lib/track";
 
@@ -34,6 +35,7 @@ export async function getFrequencyClock(): Promise<Clock | null> {
 }
 
 export async function sendFrequencyHeartbeat(): Promise<void> {
+  if (EDITION.preview) return;
   try {
     await rpc("frequency_heartbeat", { p_sid: getAnalyticsSessionId() });
   } catch {
@@ -51,6 +53,7 @@ export async function getFrequencyListenerCount(): Promise<number> {
 }
 
 export async function awardNightListener(code: string, hour: number): Promise<boolean> {
+  if (EDITION.preview) return false;
   if (!code) return false;
   try {
     return Boolean(await rpc<boolean>("frequency_award_night", { p_code: code, p_local_hour: hour }));
@@ -114,6 +117,7 @@ export async function getRadioStationConfig(): Promise<RadioStationConfig | null
 }
 
 export async function markRadioTrackFailure(trackId: string): Promise<number> {
+  if (EDITION.preview) return 0;
   if (!trackId) return 0;
   try {
     const value = await rpc<number>("frequency_mark_track_failure", { p_track_id: trackId });

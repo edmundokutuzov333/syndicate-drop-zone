@@ -128,7 +128,7 @@ function Merch() {
   const activeTape = visibleTapes.find((item) => item.id === tapeState.id) ?? null;
   const listenedSeconds = activeTape ? Math.min(KEY_LISTEN_SECONDS, tapeState.t) : 0;
   const listenProgress = armed ? 100 : Math.min(100, (listenedSeconds / KEY_LISTEN_SECONDS) * 100);
-  const gateRequired = !canOpen && visibleTapes.length > 0 && merch.some(item=>item.left>0);
+  const gateRequired = false;
   const remaining = keyLeftMs();
   const keyLabel = remaining > 0 ? Math.ceil(remaining / 3600000) + "H " + Math.ceil((remaining % 3600000) / 60000) + "M RESTANTES" : "CHAVE EXPIRADA";
 
@@ -186,7 +186,7 @@ function Merch() {
         </dialog>
       )}
 
-      <p className="text-xs tracking-widest text-blood">1ª EDIÇÃO · MERCH OFICIAL</p>
+      <p className="text-xs tracking-widest text-blood">CATÁLOGO · PRÉ-VISUALIZAÇÃO TUPRATU</p>
       <div className="mt-2 flex items-end justify-between gap-4">
         <h1 className="font-gothic text-6xl leading-[0.85] md:text-8xl">Merch</h1>
         {!canOpen && p && p.left>0 && !visibleTapes.length && <span className="text-xs text-muted-foreground">ÁUDIO INDISPONÍVEL · RESERVAS BLOQUEADAS</span>}
@@ -232,9 +232,9 @@ function Merch() {
           )}
           <label className="mt-6 text-xs text-muted-foreground" htmlFor="merch-alias">CODINOME DO RECEPTOR</label>
           <input id="merch-alias" value={alias} onChange={(event) => setAlias(event.target.value.toUpperCase())} maxLength={20} placeholder="ANÔNIMO" className="mt-2 border border-border bg-transparent px-3 py-3 text-sm outline-none focus:border-blood" />
-          <button type="button" onClick={() => void reserve()} disabled={reservationState === "sending" || !canOpen || variantStock<1 || reservedVariant===selectedVariant?.id} className="mt-6 bg-blood py-4 font-stamp text-lg text-primary-foreground hover:opacity-85 disabled:cursor-wait disabled:opacity-60">{p.inventoryUnavailable ? "INVENTÁRIO INDISPONÍVEL" : variantStock<1 ? "STOCK POR CONFIRMAR" : reservedVariant===selectedVariant?.id ? "UNIDADE RESERVADA" : "RESERVAR UNIDADE"}</button>
+          <button type="button" onClick={() => void reserve()} disabled={true} className="mt-6 bg-blood py-4 font-stamp text-lg text-primary-foreground hover:opacity-85 disabled:cursor-wait disabled:opacity-60">RESERVAS DESACTIVADAS NO PREVIEW</button>
           {p.inventoryUnavailable && <p role="status" className="mt-2 text-xs text-muted-foreground">O catálogo está disponível, mas não foi possível confirmar o stock. As reservas estão bloqueadas.</p>}
-          <p className="mt-2 text-[10px] text-muted-foreground">{reservationState === "sending" ? "a registar a reserva..." : member ? "pré-reserva de sindicalizado — registo real no Control Room." : "reserva real no Control Room — pagamento liberado no dia do drop."}</p>
+          <p className="mt-2 text-[10px] text-muted-foreground">{reservationState === "sending" ? "a registar a reserva..." : member ? "pré-reserva de sindicalizado — registo real no Control Room." : "Catálogo original em consulta. Nenhuma reserva será criada."}</p>
           {reservationState === "error" && <p className="mt-2 border border-blood/50 bg-blood/5 p-3 text-[10px] text-blood">{reservationMessage}</p>}
           {receipt && (
             <div className="mt-8 flex justify-center">

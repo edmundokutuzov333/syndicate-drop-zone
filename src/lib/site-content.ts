@@ -1,3 +1,4 @@
+import { EDITION, rejectSharedWrite } from "@/lib/edition";
 import { ARTISTS } from "@/lib/artists";
 import { MERCH as STATIC_MERCH, SIZES, TAPES as STATIC_TAPE_DATA, RADIO_TRACKS as STATIC_RADIO_TRACKS } from "@/lib/data";
 import { type RevelationMedia } from "@/lib/revelacao-media";
@@ -559,6 +560,7 @@ export async function createPublicMerchReservation(input: {
   alias: string;
   price: number;
 }) {
+  if (EDITION.preview) rejectSharedWrite();
   const cfg = config();
   if (!cfg) throw new Error("O serviço de reservas não está configurado.");
 

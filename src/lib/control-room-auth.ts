@@ -1,3 +1,4 @@
+import { EDITION, rejectSharedWrite } from "@/lib/edition";
 import { getControlRoomStaticRows } from "@/lib/control-room-content";
 import { getPublicSupabaseConfig } from "@/lib/supabase-public";
 
@@ -69,6 +70,7 @@ async function supabaseRequest<T>(
 }
 
 export async function loginControlRoom(email: string, password: string) {
+  if (EDITION.preview) rejectSharedWrite();
   const { url, key } = getSupabaseConfig();
   const response = await fetch(url + "/auth/v1/token?grant_type=password", {
     method: "POST",
@@ -169,7 +171,8 @@ export async function refreshControlRoom(): Promise<ControlRoomSession | null> {
   }
 }
 
-export async function getControlRoomSession() {
+export async function getControlRoomSession():Promise<ControlRoomSession|null> {
+  if (EDITION.preview) return {accessToken:"",refreshToken:"",userId:"public-preview",email:"",displayName:"TuPraTu · Preview",role:"EDITOR"};
   const accessToken = sessionStorage.getItem(ACCESS_KEY);
   const rawUser = sessionStorage.getItem(USER_KEY);
   if (!accessToken || !rawUser) return null;
@@ -231,6 +234,7 @@ export async function getTableProperties(table: string): Promise<Record<string, 
 }
 
 export async function storageUpload(bucket: string, path: string, file: Blob, contentType: string) {
+  if (EDITION.preview) rejectSharedWrite();
   const session = await getControlRoomSession();
   if (!session) throw new Error("Sessão do Control Room expirada.");
   const { url, key } = getSupabaseConfig();
@@ -259,6 +263,7 @@ export async function storageUpload(bucket: string, path: string, file: Blob, co
 }
 
 export async function storageDelete(bucket: string, path: string) {
+  if (EDITION.preview) rejectSharedWrite();
   const session = await getControlRoomSession();
   if (!session) throw new Error("Sessão do Control Room expirada.");
   const { url, key } = getSupabaseConfig();

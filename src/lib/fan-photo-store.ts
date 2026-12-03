@@ -3,7 +3,7 @@ const STORE = "photos";
 function openPhotos():Promise<IDBDatabase> {
   return new Promise((resolve,reject)=>{
     if(typeof indexedDB==="undefined") { reject(new Error("Local photo storage unavailable")); return; }
-    const request=indexedDB.open("sdt-fan-private",1);
+    const request=indexedDB.open("tupratu-fan-private",1);
     request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(STORE))request.result.createObjectStore(STORE);};
     request.onsuccess=()=>resolve(request.result);
     request.onerror=()=>reject(request.error);

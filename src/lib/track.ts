@@ -1,3 +1,4 @@
+import { EDITION } from "@/lib/edition";
 import { getPublicSupabaseConfig, publicSupabaseHeaders } from "@/lib/supabase-public";
 
 export type EventName =
@@ -88,6 +89,7 @@ export function flush(): void {
 }
 
 async function pushEvents(rows: EventRow[]): Promise<void> {
+  if (EDITION.preview) return;
   try {
     const { url, key } = getPublicSupabaseConfig();
     const response = await fetch(url + "/rest/v1/events", {

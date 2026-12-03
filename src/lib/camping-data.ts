@@ -1,3 +1,4 @@
+import { EDITION, rejectSharedWrite } from "@/lib/edition";
 import { createClient, type RealtimeChannel } from "@supabase/supabase-js";
 import { getLiveRevelationMedia, getLiveArtistsForSite } from "@/lib/site-content";
 import { getPublicSupabaseConfig, publicSupabaseHeaders } from "@/lib/supabase-public";
@@ -149,6 +150,7 @@ export async function getLiveCampingGallery(): Promise<Record<string, CampingGal
 }
 
 export async function createPublicLiveNotification(input: { contactType: "whatsapp" | "email"; contactValue: string }) {
+  if (EDITION.preview) rejectSharedWrite();
   const { url, key } = publicConfig();
   const response = await fetch(url + "/rest/v1/rpc/create_live_notification", {
     method: "POST",
