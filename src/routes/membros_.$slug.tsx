@@ -23,7 +23,7 @@ export const Route = createFileRoute("/membros_/$slug")({
           ? [
               { property: "og:title", content: artist.name + " · O Sindicato do Trap" },
               { property: "og:description", content: "Arquivo de convocados · " + artist.slug.toUpperCase() },
-              { property: "og:image", content: new URL(artist.img, "https://syndicate-drop-zone.vercel.app").href },
+              { property: "og:image", content: new URL(artist.img, "https://syndicate-drop-zone-git-tupratu-kutuzov.vercel.app").href },
               { property: "og:type", content: "profile" },
             ]
           : []),

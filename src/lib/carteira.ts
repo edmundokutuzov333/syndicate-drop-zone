@@ -10,9 +10,9 @@ export type CardData = {
   seloUrl?: HTMLImageElement | null;
 };
 
-const BG = "#0f0f0f";
-const FG = "#ddd6c7";
-const BLOOD = "#8a1c1c";
+const BG = "#101012";
+const FG = "#fff8e9";
+const BLOOD = "#ffb500";
 
 export function drawCard(canvas: HTMLCanvasElement, data: CardData): void {
   const W = 1080;
@@ -119,7 +119,7 @@ export function drawCard(canvas: HTMLCanvasElement, data: CardData): void {
   ctx.fillText("TUDO OU NADA.", 80, 1610);
   ctx.fillStyle = FG;
   ctx.font = "24px 'Space Mono', monospace";
-  ctx.fillText("1ª EDIÇÃO · BIGONZE · 18.12.2026", 80, 1800);
+  ctx.fillText("TUPRATU × PHANTOM · PREVIEW", 80, 1800);
 }
 
 function downloadBlob(blob: Blob, filename: string): void {

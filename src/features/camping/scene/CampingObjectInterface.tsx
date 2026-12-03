@@ -77,7 +77,7 @@ function sectionName(section: CampingObjectSection): string {
 }
 
 function titleForObject(id: string): string {
-  if (id === "studio.imac") return "BIGONZE WORKSTATION";
+  if (id === "studio.imac") return "TUPRATU WORKSTATION";
   if (id === "studio.artists-wall" || id.startsWith("studio.artist-photo.")) return "PERSONNEL ARCHIVE";
   if (id === "studio.merch-rack") return "GARMENT INSPECTION";
   if (id === "studio.photo-backdrop") return "VISUAL RECORDS";
@@ -287,7 +287,7 @@ export function CampingObjectInterface({ focusedId, onClose, onEnterRoom }: Prop
   }
 
   const slotIndex = getArtistSlotIndex(focusedId);
-  const heading = section === "ROOT" ? "BIGONZE / WORKSTATION" : sectionName(section);
+  const heading = section === "ROOT" ? "TUPRATU / WORKSTATION" : sectionName(section);
 
   const secretRoomRestricted = roomRequiresBackendAuthorization("secret");
 

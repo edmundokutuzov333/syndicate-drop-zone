@@ -135,9 +135,9 @@ export function ControlRoomShell() {
       <header className="sticky top-0 z-50 border-b border-white/10 bg-[#090909]/95 backdrop-blur">
         <div className="flex items-center justify-between px-4 py-3 md:px-6">
           <div className="flex items-center gap-3">
-            <div className="grid h-9 w-9 place-items-center border border-[#d71920] font-mono text-xs text-[#d71920]">SD</div>
+            <div className="grid h-9 w-9 place-items-center border border-[#ffb500] font-mono text-xs text-[#ffb500]">SD</div>
             <div>
-              <p className="font-mono text-[10px] tracking-[0.28em] text-[#d71920]">CONTROL ROOM</p>
+              <p className="font-mono text-[10px] tracking-[0.28em] text-[#ffb500]">CONTROL ROOM</p>
               <p className="font-gothic text-2xl leading-none">SINDICATO</p>
             </div>
           </div>
@@ -154,14 +154,14 @@ export function ControlRoomShell() {
               <kbd className="border border-white/10 px-1 text-[8px]">⌘K</kbd>
             </button>
             <span className="hidden text-white/50 lg:inline">{session.userId === "public-preview" ? "ACESSO DIRECTO · PREVIEW" : `${session.displayName} · ${session.role}`}</span>
-            <span className="text-[#d71920]">● ONLINE</span>
+            <span className="text-[#ffb500]">● ONLINE</span>
             <button
               type="button"
               onClick={() => {
                 logoutControlRoom();
                 navigate({ to: "/control-room/login", replace: true });
               }}
-              className="border border-white/10 px-2 py-1 text-white/60 hover:border-[#d71920] hover:text-white"
+              className="border border-white/10 px-2 py-1 text-white/60 hover:border-[#ffb500] hover:text-white"
               aria-label="Terminar sessão"
             >
               <LogOut size={13} />
@@ -183,7 +183,7 @@ export function ControlRoomShell() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`shrink-0 border px-3 py-2 font-mono text-[9px] tracking-[0.12em] ${location.pathname === item.to ? "border-[#d71920] text-white" : "border-white/10 text-white/40"}`}
+                className={`shrink-0 border px-3 py-2 font-mono text-[9px] tracking-[0.12em] ${location.pathname === item.to ? "border-[#ffb500] text-white" : "border-white/10 text-white/40"}`}
               >
                 {item.code} {item.label}
               </Link>
@@ -203,10 +203,10 @@ export function ControlRoomShell() {
                       <Link
                         key={item.to}
                         to={item.to}
-                        className={`group flex items-center justify-between border px-3 py-2 font-mono text-[10px] tracking-[0.13em] transition ${active ? "border-[#d71920] bg-[#d71920]/10 text-white" : "border-transparent text-white/45 hover:border-white/10 hover:text-white"}`}
+                        className={`group flex items-center justify-between border px-3 py-2 font-mono text-[10px] tracking-[0.13em] transition ${active ? "border-[#ffb500] bg-[#ffb500]/10 text-white" : "border-transparent text-white/45 hover:border-white/10 hover:text-white"}`}
                       >
-                        <span><span className={active ? "text-[#d71920]" : "text-white/20"}>{item.code}</span> {item.label}</span>
-                        {active && <ArrowUpRight size={12} className="text-[#d71920]" />}
+                        <span><span className={active ? "text-[#ffb500]" : "text-white/20"}>{item.code}</span> {item.label}</span>
+                        {active && <ArrowUpRight size={12} className="text-[#ffb500]" />}
                       </Link>
                     );
                   })}
@@ -237,7 +237,7 @@ export function ControlRoomShell() {
         >
           <div className="w-full max-w-2xl border border-white/10 bg-[#0d0d0d] shadow-2xl">
             <div className="flex items-center gap-3 border-b border-white/10 px-4">
-              <Search size={15} className="text-[#d71920]" />
+              <Search size={15} className="text-[#ffb500]" />
               <input
                 autoFocus
                 value={paletteQuery}
@@ -263,7 +263,7 @@ export function ControlRoomShell() {
                           className="flex items-center justify-between border border-transparent px-3 py-3 text-left hover:border-white/10 hover:bg-white/[0.02]"
                         >
                           <span className="font-mono text-[10px] tracking-[0.12em] text-white/70">
-                            <span className="mr-2 text-[#d71920]">{item.code}</span>{item.label}
+                            <span className="mr-2 text-[#ffb500]">{item.code}</span>{item.label}
                           </span>
                           <span className="font-mono text-[9px] text-white/20">{item.to}</span>
                         </button>

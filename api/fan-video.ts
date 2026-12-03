@@ -142,7 +142,7 @@ async function isRateLimited(address: string): Promise<boolean> {
     if (process.env.VERCEL === "1" || process.env.NODE_ENV === "production") throw new FanVideoError("QUOTA_UNAVAILABLE","O serviço de controlo de vídeos está temporariamente indisponível.",503);
     return isLocallyRateLimited(address);
   }
-  const clientKey = createHmac("sha256",secret).update(address).digest("hex");
+  const clientKey = createHmac("sha256",secret).update("tupratu-preview:"+address).digest("hex");
   const response = await fetch(url.replace(/\/+$/,"")+"/rest/v1/rpc/consume_fan_video_quota",{
     method:"POST",
     headers:{"apikey":key,"Content-Type":"application/json"},

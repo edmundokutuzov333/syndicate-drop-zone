@@ -437,7 +437,7 @@ export function Filiacao() {
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="font-mono text-[9px] tracking-[0.18em] text-blood">CARTÃO DE FÃ CRIADO</p>
-                <p className="mt-1 font-stamp text-xl">Nº {String(card.fanNumber).padStart(4, "0")} · {card.code}</p>
+                <p className="mt-1 font-stamp text-xl">PREVIEW · {card.code}</p>
               </div>
               <span className="stamp px-2 py-1 text-[8px] font-bold tracking-[0.12em]">FÃ SDT</span>
             </div>

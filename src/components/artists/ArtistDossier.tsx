@@ -206,7 +206,7 @@ export function ArtistDossier({ artist, channels: liveChannels }: Props) {
               <div className="mt-8 grid gap-4 text-xs">
                 <InfoLine label="FAIXA" value={artist.faixas[0] ?? "REGISTO DE CAMPING"} />
                 <InfoLine label="COM" value="ARQUIVO SDT" />
-                <InfoLine label="SESSÃO" value={artist.studio || "BIGONZE"} />
+                <InfoLine label="SESSÃO" value={artist.studio || "TUPRATU"} />
                 <InfoLine label="ESTADO" value="GRAVADO" accent />
               </div>
             </div>

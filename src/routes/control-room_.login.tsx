@@ -21,7 +21,7 @@ function ControlRoomLogin() {
       <div className="mx-auto flex min-h-[80vh] max-w-md flex-col justify-center">
         <div className="border border-white/10 bg-[#0d0d0d] p-6 md:p-8">
           <img src={logo.url} alt="O Sindicato do Trap" className="mb-8 h-16 w-auto" />
-          <p className="font-mono text-[10px] tracking-[0.28em] text-[#d71920]">ACESSO DIRECTO</p>
+          <p className="font-mono text-[10px] tracking-[0.28em] text-[#ffb500]">ACESSO DIRECTO</p>
           <h1 className="mt-2 font-gothic text-5xl">CONTROL ROOM</h1>
           <p className="mt-3 font-mono text-xs leading-6 text-white/45">
             O painel abre directamente. Os campos abaixo permanecem disponíveis para o Auth real, mas não bloqueiam a entrada.
@@ -35,7 +35,7 @@ function ControlRoomLogin() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="opcional"
-                className="min-h-12 border border-white/10 bg-[#090909] px-3 text-sm text-white outline-none placeholder:text-white/20 focus:border-[#d71920]"
+                className="min-h-12 border border-white/10 bg-[#090909] px-3 text-sm text-white outline-none placeholder:text-white/20 focus:border-[#ffb500]"
               />
             </label>
             <label className="grid gap-2 font-mono text-[10px] tracking-[0.15em] text-white/45">
@@ -45,12 +45,12 @@ function ControlRoomLogin() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="opcional"
-                className="min-h-12 border border-white/10 bg-[#090909] px-3 text-sm text-white outline-none placeholder:text-white/20 focus:border-[#d71920]"
+                className="min-h-12 border border-white/10 bg-[#090909] px-3 text-sm text-white outline-none placeholder:text-white/20 focus:border-[#ffb500]"
               />
             </label>
             <button
               type="submit"
-              className="mt-2 min-h-12 border border-[#d71920] bg-[#d71920] px-4 font-mono text-xs tracking-[0.18em] text-white transition-opacity disabled:cursor-wait disabled:opacity-60"
+              className="mt-2 min-h-12 border border-[#ffb500] bg-[#ffb500] px-4 font-mono text-xs tracking-[0.18em] text-black transition-opacity disabled:cursor-wait disabled:opacity-60"
             >
               ENTRAR
             </button>

@@ -2942,7 +2942,7 @@ export class CampingStudioEngine {
     const logo = new THREE.Mesh(
       new THREE.PlaneGeometry(1.28, 0.58),
       new THREE.MeshStandardMaterial({
-        name: "CAMPING / official BigOnze sign",
+        name: "CAMPING / official TuPraTu sign",
         map: logoTexture,
         emissive: new THREE.Color(0x9b5b32),
         emissiveMap: logoTexture,

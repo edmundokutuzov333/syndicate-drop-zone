@@ -470,7 +470,7 @@ export async function getLiveRevelationMedia(): Promise<RevelationMedia[]> {
 
 export async function getLiveCamping() {
   const fallback = [
-    { id: "01", number: "01", title: "Estúdio", description: "Os manos gravam juntos no BigOnze." },
+    { id: "01", number: "01", title: "Estúdio", description: "Os manos gravam juntos no estúdio." },
     { id: "02", number: "02", title: "Estampa ao vivo", description: "Camisetas desenhadas e estampadas na hora." },
     { id: "03", number: "03", title: "Visualizers", description: "Filmagem dos visuais das faixas." },
     { id: "04", number: "04", title: "Fotos", description: "Sessões de foto durante o camping." },
