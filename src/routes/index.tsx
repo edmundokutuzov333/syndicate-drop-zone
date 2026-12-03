@@ -10,7 +10,7 @@ import { useMember } from "@/components/use-member";
 import { Halftone } from "@/components/Halftone";
 import { Sponsors } from "@/components/Sponsors";
 import { PartnershipForm } from "@/components/PartnershipForm";
-import logo from "@/assets/brand/sindicato-logo.png.asset.json";
+import {EditionLockup} from "@/components/EditionLockup";
 import selo from "@/assets/brand/sindicato-selo.png.asset.json";
 import { musicEventJsonLd } from "@/lib/seo";
 
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/")({
   head: ({ loaderData }) => ({
     meta: [
       { title: "O Sindicato do Trap — 1ª Edição" },
-      { name: "description", content: "Camping de estúdio na BigOnze. 17 artistas, prévias cruas, merch e lançamento a 18.12.2026." },
+      { name: "description", content: "Proposta Tu Pra Tu Podcast × PHANTOM. 17 artistas, prévias cruas, merch e lançamento a 18.12.2026." },
       { property: "og:title", content: "O Sindicato do Trap — 1ª Edição" },
       { property: "og:description", content: "A união do trap. Lançamento 18.12.2026." },
       { property: "og:type", content: "website" },
@@ -59,9 +59,9 @@ function Hub() {
 
   return (
     <>
-      <Marquee text={site.marquee} memberCount={memberCount} />
+      <Marquee text={null} memberCount={memberCount} />
       <main className="mx-auto max-w-7xl px-4 pb-24 md:px-8">
-        <Hero title={site.heroTitle} subtitle={site.heroSubtitle} memberCount={memberCount} />
+        <Hero memberCount={memberCount} />
         <Countdown dropAt={site.dropAt} />
         <Tapes tapes={tapes} state={state} level={level} />
         <Artistas artists={artists} unavailable={artistsUnavailable} />
@@ -74,7 +74,7 @@ function Hub() {
 }
 
 function Marquee({ text, memberCount }: { text: string | null; memberCount: number | null }) {
-  const t = text || "1ª EDIÇÃO ✕ 17 ARTISTAS ✕ BIGONZE ✕ 18.12.2026 ✕ TUDO OU NADA ✕ ";
+  const t = text || "1ª EDIÇÃO ✕ 17 ARTISTAS ✕ TUPRATU ✕ PHANTOM ✕ 18.12.2026 ✕ TUDO OU NADA ✕ ";
   return (
     <div className="overflow-hidden border-b border-border bg-blood py-2 font-stamp text-sm text-primary-foreground">
       <div className="flex w-max" style={{ animation: "marquee 30s linear infinite" }}>
@@ -94,16 +94,8 @@ function SectionTag({ label, to }: { label: string; to?: "/membros" | "/merch" |
   );
 }
 
-function Hero({ title, subtitle, memberCount }: { title: string | null; subtitle: string | null; memberCount: number | null }) {
-  return (
-    <section className="relative flex flex-col items-center py-16 text-center md:py-24">
-      <img src={selo.url} alt="" aria-hidden className="pointer-events-none absolute right-0 top-10 hidden w-40 -rotate-12 opacity-20 md:block" />
-      <img src={logo.url} alt="O Sindicato do Trap" className="flicker w-48 md:w-64" />
-      <h1 className="mt-8 font-gothic text-6xl leading-[0.85] md:text-8xl">{title || "O Sindicato do Trap"}</h1>
-      <p className="mt-4 font-stamp text-lg text-blood">{subtitle || "A união do trap. Gravado no camping."}</p>
-      <div className="mt-6 border border-border bg-card px-4 py-2 font-mono text-[9px] tracking-[0.2em] text-muted-foreground">SINDICALIZADOS <span className="text-blood">{memberCount===null ? "—" : String(memberCount).padStart(4, "0")}</span></div>
-    </section>
-  );
+function Hero({memberCount}:{memberCount:number|null}){
+return <section className="tpt-hero" aria-label="Tu Pra Tu Podcast × PHANTOM"><div><div className="tpt-hero-kicker">MAPUTO / EDIÇÃO ESPECIAL / 808</div><h1>O sindicato<br/> <span>do trap.</span></h1><p>Da conversa à cabine. 17 artistas, um arquivo vivo e a Frequência 808. Tu Pra Tu Podcast × PHANTOM.</p><div className="tpt-hero-actions"><Link to="/camping">ENTRAR NO CAMPING</Link><Link to="/membros">OS CONVOCADOS</Link></div><div className="mt-6 text-xs font-bold">COMUNIDADE · {memberCount===null?"—":memberCount} SINDICALIZADOS</div></div><div className="tpt-hero-art"><EditionLockup/></div></section>;
 }
 
 function Countdown({ dropAt }: { dropAt: number }) {

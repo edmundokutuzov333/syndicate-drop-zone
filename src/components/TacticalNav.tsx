@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { click, hiss } from "@/lib/sfx";
 import { frequency } from "@/lib/frequency";
 import { useMember } from "@/components/use-member";
-import logo from "@/assets/brand/sindicato-logo.png.asset.json";
+import {EditionLockup} from "@/components/EditionLockup";
 
 const LINKS = [
   { to: "/", label: "HUB", k: "00" },
@@ -35,8 +35,8 @@ export function TacticalNav() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
       <div className="flex items-center justify-between px-4 py-3 text-xs md:px-8">
-        <Link to="/" className="flex items-center gap-2 font-gothic text-2xl leading-none"><img src={logo.url} alt="" className="h-9 w-auto" />Sindicato</Link>
-        <nav className="hidden items-center gap-1 md:flex">
+        <Link to="/" aria-label="Tu Pra Tu Podcast × PHANTOM — início" className="flex shrink-0 items-center"><EditionLockup compact/></Link>
+        <nav className="hidden items-center gap-1 xl:flex">
           {LINKS.map((l) => (
             <Link key={l.to} to={l.to} onMouseEnter={() => hiss(0.15)} activeOptions={{ exact: true }}
               className="border border-transparent px-3 py-1.5 text-muted-foreground transition-colors hover:border-border hover:text-foreground"
@@ -61,7 +61,7 @@ export function TacticalNav() {
             </Link>
           )}
           <span className="hidden text-muted-foreground sm:inline"><span className="text-blood" style={{ animation: "blink 1s steps(1) infinite" }}>●</span> {time}</span>
-          <button className="border border-border px-3 py-1.5 md:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu">{open ? "✕" : "≡"}</button>
+          <button className="border border-border px-3 py-1.5 xl:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open}>{open ? "✕" : "≡"}</button>
         </div>
       </div>
       {open && (

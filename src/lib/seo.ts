@@ -2,9 +2,9 @@ import { ARTIST_PROFILES } from "@/lib/artist-profiles";
 
 export const SITE_ORIGIN =
   (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") ||
-  "https://syndicate-drop-zone.vercel.app";
+  "https://syndicate-drop-zone-git-tupratu-kutuzov.vercel.app";
 
-export const OG_IMAGE = SITE_ORIGIN + "/og.jpg";
+export const OG_IMAGE = SITE_ORIGIN + "/brand/tupratu.svg";
 
 type RouteSeo = {
   title: string;
@@ -18,11 +18,11 @@ type RouteSeo = {
 const STATIC_SEO: Record<string, Pick<RouteSeo, "title" | "description">> = {
   "/": {
     title: "O Sindicato do Trap — 1ª Edição",
-    description: "Camping de estúdio na BigOnze. 17 artistas, prévias cruas, merch e lançamento a 18.12.2026.",
+    description: "Camping de estúdio na Tu Pra Tu Podcast × PHANTOM. 17 artistas, prévias cruas, merch e lançamento a 18.12.2026.",
   },
   "/camping": {
     title: "Camping — O Sindicato do Trap",
-    description: "Mapa do bunker, sessões, presença e emissão ao vivo do camping no BigOnze.",
+    description: "Mapa do bunker, sessões, presença e emissão ao vivo do camping no Tu Pra Tu Podcast × PHANTOM.",
   },
   "/membros": {
     title: "Convocados — O Sindicato do Trap",
@@ -34,7 +34,7 @@ const STATIC_SEO: Record<string, Pick<RouteSeo, "title" | "description">> = {
   },
   "/revelacao": {
     title: "Sala de Revelação — O Sindicato do Trap",
-    description: "Vídeos e fotografias cruas das gravações do camping no BigOnze.",
+    description: "Vídeos e fotografias cruas das gravações do camping no Tu Pra Tu Podcast × PHANTOM.",
   },
   "/filiar": {
     title: "Cartão de Fã — O Sindicato do Trap",
@@ -69,14 +69,14 @@ export function buildRouteSeo(pathname: string, fallbackHomeTitle?: string): Rou
       canonical: SITE_ORIGIN + path,
       ogImage: artist.img ? new URL(artist.img,SITE_ORIGIN).href : OG_IMAGE,
       ogType: "profile",
-      noIndex: false,
+      noIndex: true,
     };
   }
 
   const base = STATIC_SEO[path];
   const title = base?.title || (path === "/" && fallbackHomeTitle ? fallbackHomeTitle : path === "/carteira" ? "Carteira — O Sindicato do Trap" : "O Sindicato do Trap");
   const description = base?.description || "Portal clandestino do Sindicato do Trap — 1ª edição.";
-  const noIndex = controlRoom || wallet;
+  const noIndex = true;
   const ogType = path === "/camera" ? "website" : "website";
 
   return {
@@ -99,7 +99,7 @@ export function musicEventJsonLd(dropAt: number) {
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: {
       "@type": "Place",
-      name: "BigOnze",
+      name: "Tu Pra Tu Podcast × PHANTOM",
       address: {
         "@type": "PostalAddress",
         addressLocality: "Maputo",

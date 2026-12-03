@@ -4,7 +4,7 @@ import { openGate } from "@/lib/gate";
 import { frequency } from "@/lib/frequency";
 import { track } from "@/lib/track";
 import selo from "@/assets/brand/sindicato-selo.png.asset.json";
-import logo from "@/assets/brand/sindicato-logo.png.asset.json";
+import {EditionLockup} from "@/components/EditionLockup";
 
 const CODE = "808";
 const buzz = (pattern: number | number[]) => {
@@ -82,7 +82,7 @@ export function CodeGate({ onOpen }: { onOpen: () => void }) {
       <div className={"relative w-full max-w-sm border-2 border-ash bg-card p-5 shadow-[inset_0_2px_0_oklch(1_0_0/0.06),0_30px_60px_oklch(0_0_0/0.7)] transition-transform "+(error?"gate-error":"")}>
         {["left-2 top-2","right-2 top-2","left-2 bottom-2","right-2 bottom-2"].map((position)=><span key={position} className={"absolute "+position+" h-2 w-2 rounded-full bg-ash"}/>)}
         <div className="flex items-center justify-between">
-          <img src={logo.url} alt="O Sindicato do Trap" className="h-10 w-auto"/>
+          <EditionLockup compact/>
           <span className="font-mono text-[10px] tracking-widest text-muted-foreground">SDT-808</span>
         </div>
         <div className="relative mt-4 border-4 border-background bg-background px-4 py-5">

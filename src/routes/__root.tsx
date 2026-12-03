@@ -11,7 +11,6 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 
 import { TacticalNav } from "@/components/TacticalNav";
-import phantomImg from "@/assets/brand/phantom-clean.png";
 import { CodeGate } from "@/components/CodeGate";
 import { MiniPlayer } from "@/components/MiniPlayer";
 import { Classificado } from "@/components/NotFound";
@@ -20,9 +19,11 @@ import "@fontsource/pirata-one/400.css";
 import "@fontsource/space-mono/400.css";
 import "@fontsource/space-mono/700.css";
 import "@fontsource/special-elite/400.css";
-import { BIGONZE_LOGO_URL } from "@/lib/bigonze-brand";
+import {EDITION} from "@/lib/edition";
+import {EditionLockup} from "@/components/EditionLockup";
 import "@/styles.css";
 import "@/phase12.css";
+import "@/tupratu.css";
 import { GATE_BOOT, isGateOpen } from "@/lib/gate";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 import { getLiveSiteConfig } from "@/lib/site-content";
@@ -49,15 +50,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "twitter:title", content: seo.title },
         { name: "twitter:description", content: seo.description },
         { name: "twitter:image", content: seo.ogImage },
-        { name: "theme-color", content: "#0f0f0f" },
+        { name: "theme-color", content: "#ffb500" },
         { name: "color-scheme", content: "dark" },
-        ...(seo.noIndex ? [{ name: "robots", content: "noindex,nofollow" }] : []),
+        { name: "robots", content: "noindex,nofollow" },
       ],
       links: [
         { rel: "canonical", href: seo.canonical },
         { rel: "manifest", href: "/manifest.webmanifest" },
         { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
-        { rel: "icon", href: "/icons/sdt-192.png", sizes: "192x192", type: "image/png" },
+        { rel: "icon", href: EDITION.logo, type:"image/svg+xml" },
       ],
     };
   },
@@ -69,7 +70,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-MZ" suppressHydrationWarning>
+    <html lang="pt-MZ" data-edition="tupratu" suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <script dangerouslySetInnerHTML={{ __html: GATE_BOOT }} />
@@ -226,18 +227,16 @@ function RootComponent() {
             : "grain scanlines relative min-h-screen overflow-x-hidden bg-background"
         }
       >
-        {!isImmersiveSurface && <TacticalNav />}
+        {!isImmersiveSurface && <><div className="tpt-preview-note">EDIÇÃO TUPRATU × PHANTOM · PRÉ-VISUALIZAÇÃO</div><TacticalNav /></>}
         <Outlet />
         {!isImmersiveSurface && (
           <footer className="border-t border-border px-4 py-10 pb-28 text-center">
             <p className="text-[10px] tracking-widest text-muted-foreground">IDEALIZADO POR</p>
             <div className="mt-4 flex items-center justify-center gap-10">
-              <img src={BIGONZE_LOGO_URL} alt="BigOnze" loading="lazy" decoding="async" className="h-12 w-auto max-w-[140px] object-contain" />
-              <span className="text-blood" aria-hidden>✕</span>
-              <img src={phantomImg} alt="PHANTOM" loading="lazy" decoding="async" className="h-8 w-auto opacity-80" />
+              <EditionLockup />
             </div>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2 font-mono text-[8px] tracking-[0.14em]">
-              <SocialLinks social={site?.social} />
+              <a href={EDITION.instagram} target="_blank" rel="noreferrer" className="min-h-11 inline-flex items-center border border-border px-3 text-muted-foreground hover:text-blood">INSTAGRAM TUPRATU</a>
               <LightModeToggle />
             </div>
             <DelegatesFooter />

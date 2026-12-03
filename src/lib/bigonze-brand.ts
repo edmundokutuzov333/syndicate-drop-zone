@@ -1,4 +1,4 @@
-export const BIGONZE_LOGO_URL = "/brand/bigonze.svg";
+export const BIGONZE_LOGO_URL = "/brand/tupratu.svg";
 
 // Existing model contract names are preserved; only the visual brand changes.
 export function isXoyensBrandSurface(meshName: string, materialName: string): boolean {

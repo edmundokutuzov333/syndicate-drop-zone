@@ -66,5 +66,5 @@ for (const item of assets) {
 
 // Keep the historical Blender filename for compatibility, but use BigOnze artwork.
 const { default: sharp } = await import("sharp");
-const bigOnze = await sharp("public/brand/bigonze.svg").resize(1024, 1024, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+const bigOnze = await sharp("public/brand/tupratu.svg").resize(1024, 1024, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
 await writeFile(join(out, "xoyens.png"), bigOnze);
