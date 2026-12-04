@@ -78,7 +78,7 @@ describe("encaminhamento do endpoint de vídeo", () => {
     const response = await siteServer.fetch(request, {}, {});
     expect(upstreamFetch).toHaveBeenCalledTimes(1);
     const call = upstreamFetch.mock.calls[0] as unknown as [URL | RequestInfo, RequestInit];
-    expect(String(call[0])).toBe("https://syndicate-drop-zone.vercel.app/api/fan-video");
+    expect(String(call[0])).toBe("https://syndicate-drop-zone-git-tupratu-kutuzov.vercel.app/api/fan-video");
     expect(call[1].method).toBe("POST");
     expect(new Headers(call[1].headers).get("x-request-id")).toBe("proxy-fan-video-001");
     expect(new Headers(call[1].headers).get("origin")).toBeNull();

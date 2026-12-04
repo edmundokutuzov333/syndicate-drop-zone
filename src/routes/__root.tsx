@@ -227,7 +227,7 @@ function RootComponent() {
             : "grain scanlines relative min-h-screen overflow-x-hidden bg-background"
         }
       >
-        {!isImmersiveSurface && <><div className="tpt-preview-note">EDIÇÃO TUPRATU × PHANTOM · PRÉ-VISUALIZAÇÃO</div><TacticalNav /></>}
+        {!isImmersiveSurface && <><div className="tpt-preview-note">TUPRATU × PHANTOM</div><TacticalNav /></>}
         <Outlet />
         {!isImmersiveSurface && (
           <footer className="border-t border-border px-4 py-10 pb-28 text-center">

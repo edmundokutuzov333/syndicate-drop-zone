@@ -14,10 +14,10 @@ jobs:
         with:
           node-version: 24
       - run: npm install --legacy-peer-deps --no-audit --no-fund
-      - run: npm run test -- src/test/tupratu-edition.test.ts src/test/bigonze-artists.test.ts src/features/camping/v3/quality-tier.test.ts
+      - run: npm run test -- src/test/tupratu-edition.test.ts src/test/bigonze-artists.test.ts src/features/camping/v3/quality-tier.test.ts src/test/fan-video.test.ts src/test/fan-video-api.test.ts
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tupratu-visual.spec.ts --project=chromium
+      - run: npx playwright test tupratu-visual.spec.ts tupratu-fan-video.spec.ts --project=chromium
       - uses: actions/upload-artifact@v7
         if: always()
         with:

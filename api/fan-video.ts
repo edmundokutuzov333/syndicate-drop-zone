@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import ffmpegPath from "ffmpeg-static";
+import { FAN_DESIGN, FAN_TRACKS, fanVideoFilter } from "../src/lib/fan-video-design";
 
 type VideoTrackId = "T1" | "T2" | "T3";
 type VideoRequest = { trackId?: unknown; imageData?: unknown };
@@ -22,21 +23,14 @@ class FanVideoError extends Error {
   }
 }
 
-const DURATION_SECONDS = 30;
+const DURATION_SECONDS = FAN_DESIGN.duration;
 const RENDER_TIMEOUT_MS = 52_000;
 const MAX_CONCURRENT_RENDERS = 2;
 const MAX_IMAGE_DATA_LENGTH = 4_000_000;
 const MAX_OUTPUT_BYTES = 4_300_000;
 let activeRenders = 0;
 
-const TRACK_AUDIO: Record<VideoTrackId, string> = {
-  // The original T1 filename was removed from the public asset bundle. Keep
-  // T1 playable with the published Phantom master instead of returning a 503
-  // for the fan-video flow; the track ID remains stable for clients.
-  T1: "PHANTOM Mode 2 - The Final Movie W_ INF8M8US, HEYYG, KINGSTON SIRIRO.mp3",
-  T2: "PHANTOM Mode 2 - The Final Movie W_ INF8M8US, HEYYG, KINGSTON SIRIRO.mp3",
-  T3: "(Unmastered) PHANTOM, Kingston Siriro, Elton Penicela - Fashion de Phantom.mp3",
-};
+const TRACK_AUDIO = Object.fromEntries(FAN_TRACKS.map(track=>[track.id,track.file])) as Record<VideoTrackId,string>;
 
 function respondJson(response: ApiResponse, status: number, payload: Record<string, unknown>): void {
   response.statusCode = status;
@@ -314,17 +308,13 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     const outputPath = join(workDirectory, "fan-video.mp4");
     await writeFile(imagePath, imageBytes, { flag: "wx" });
 
-    const filter = [
-      "[0:v]scale=1080:1920:flags=fast_bilinear,setsar=1,drawbox=x=68:y=1378:w=944:h=250:color=black@1:t=fill,drawbox=x=68:y=1378:w=944:h=250:color=0xC62828@1:t=4[base]",
-      "[1:a]atrim=start=0:duration=30,asetpts=PTS-STARTPTS,showwaves=s=900x220:mode=cline:rate=30:colors=0xE63946[waves]",
-      "[base][waves]overlay=90:1393:shortest=1[outv]",
-    ].join(";");
+    const filter = fanVideoFilter();
     const args = [
       "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
       "-loop", "1", "-framerate", "30", "-i", imagePath,
       "-stream_loop", "-1", "-i", audioPath,
-      "-filter_complex", filter,
-      "-map", "[outv]", "-map", "1:a:0",
+      "-filter_complex_threads", "2", "-filter_complex", filter,
+      "-map", "[outv]", "-map", "[sound]",
       "-t", String(DURATION_SECONDS), "-r", "30",
       "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28",
       "-maxrate", "550k", "-bufsize", "1100k", "-threads", "2",
@@ -345,7 +335,7 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     response.statusCode = 200;
     response.setHeader("Content-Type", "video/mp4");
     response.setHeader("Content-Length", String(video.byteLength));
-    response.setHeader("Content-Disposition", 'attachment; filename="sindicato-cartao-fa.mp4"');
+    response.setHeader("Content-Disposition", 'attachment; filename="tupratu-previa.mp4"');
     response.setHeader("Cache-Control", "no-store, private");
     response.end(video);
   } catch (error) {
@@ -354,7 +344,7 @@ export default async function handler(request: ApiRequest, response: ApiResponse
       ? error
       : new FanVideoError(
         "RENDER_FAILED",
-        "Não foi possível concluir a renderização. O PNG continua disponível.",
+        "Não foi possível gerar o vídeo. Tenta novamente.",
         500,
       );
     console.error(

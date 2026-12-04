@@ -20,7 +20,7 @@ async function getServerEntry(): Promise<ServerEntry> {
 }
 
 const FAN_VIDEO_PATH = "/api/fan-video";
-const DEFAULT_FAN_VIDEO_BACKEND_ORIGIN = "https://syndicate-drop-zone.vercel.app";
+const DEFAULT_FAN_VIDEO_BACKEND_ORIGIN = "https://syndicate-drop-zone-git-tupratu-kutuzov.vercel.app";
 
 type FanVideoProxyEnv = { FAN_VIDEO_BACKEND_ORIGIN?: unknown };
 
@@ -127,7 +127,7 @@ async function handleFanVideoProxy(request: Request, env: unknown): Promise<Resp
     return new Response(upstream.body, { status: upstream.status, headers });
   } catch (error) {
     console.error(`[fan-video-proxy:${requestId}] upstream request failed:`, error);
-    return jsonProxyError(502, "VIDEO_BACKEND_UNAVAILABLE", "Não foi possível contactar o motor nativo de vídeo. O PNG continua disponível.", requestId);
+    return jsonProxyError(502, "VIDEO_BACKEND_UNAVAILABLE", "Não foi possível contactar o motor de vídeo. Tenta novamente.", requestId);
   }
 }
 
