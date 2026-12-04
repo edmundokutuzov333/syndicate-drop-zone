@@ -2,7 +2,7 @@
   "functions": {
     "api/fan-video.ts": {
       "maxDuration": 60,
-      "includeFiles": "{node_modules/ffmpeg-static/**/*,public/audio/*.mp3}"
+      "includeFiles": "{node_modules/ffmpeg-static/**/*,public/audio/*.mp3,src/lib/fan-video-design.mjs}"
     }
   }
 }

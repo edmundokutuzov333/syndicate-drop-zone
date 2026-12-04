@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Check, Download, Loader2, Pause, Play, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { EDITION } from "@/lib/edition";
+import seal from "@/assets/brand/sindicato-selo.png.asset.json";
+import phantomLogo from "@/assets/brand/phantom-clean.png";
 import { downloadVideoBlob, drawFanCard } from "@/lib/fan-card";
 import { FAN_DESIGN, FAN_TRACKS } from "@/lib/fan-video-design";
 import { fanPublic, getStoredFanCode, registerFan } from "@/lib/fan-membership";
@@ -9,7 +11,7 @@ import { readOwnFanPhoto, writeOwnFanPhoto } from "@/lib/fan-photo-store";
 import { createFanVideo } from "@/lib/fan-video";
 
 export const Route=createFileRoute("/filiar")({
- head:()=>({meta:[{title:"A tua prévia | TuPraTu × PHANTOM"},{name:"description",content:"Escolhe a tua foto, o teu AKA e a tua prévia favorita."}]}),
+ head:()=>({meta:[{title:"A tua prévia | TuPraTu × PHANTOM"},{name:"description",content:"Escolhe a tua foto, o teu nome e a tua prévia favorita."}]}),
  component:Filiacao,
 });
 function loadImage(src:string):Promise<HTMLImageElement>{
@@ -67,13 +69,13 @@ export function Filiacao(){
  }
  async function generate(){
   if(running.current)return;
-  const aka=alias.trim();if(aka.length<2||aka.length>20){setError("AKA: 2 a 20 caracteres.");return;}if(!photo){setError("Adiciona uma foto.");return;}
+  const aka=alias.trim();if(aka.length<2||aka.length>20){setError("Nome: 2 a 20 caracteres.");return;}if(!photo){setError("Adiciona uma foto.");return;}
   running.current=true;setBusy(true);setError("");clearResult();stopAudio();
   try{
-   const stamp=await loadImage(EDITION.logo);
+   const [syndicate,tupratu,phantom]=await Promise.all([loadImage(seal.url),loadImage(EDITION.logo),loadImage(phantomLogo)]);
    const fan=await registerFan({alias:aka});
    if(photoBlob.current)void writeOwnFanPhoto(fan.code,photoBlob.current).catch(()=>undefined);
-   const canvas=document.createElement("canvas");drawFanCard(canvas,fan,photo,stamp);
+   const canvas=document.createElement("canvas");drawFanCard(canvas,fan,photo,{syndicate,tupratu,phantom});
    if(!mounted.current)return;
    setCardUrl(canvas.toDataURL("image/jpeg",0.9));
    const blob=await createFanVideo(canvas,trackId,p=>{if(mounted.current)setProgress(p);});
@@ -83,11 +85,11 @@ export function Filiacao(){
   finally{running.current=false;if(mounted.current)setBusy(false);}
  }
  return <main className="tpt-fan-page">
-  <div className="tpt-fan-heading"><img src={EDITION.logo} alt="TuPraTu Podcast"/><div><span>× PHANTOM</span><h1>A tua prévia.</h1></div></div>
+  <div className="tpt-fan-heading"><img src={seal.url} alt="Sindicato do Trap"/><div><span>TUPRATU × PHANTOM</span><h1>A tua prévia.</h1></div></div>
   <div className="tpt-fan-workspace">
    <form className="tpt-fan-form" onSubmit={e=>{e.preventDefault();void generate();}}>
-    <label htmlFor="fan-alias">AKA</label>
-    <input id="fan-alias" autoComplete="nickname" value={alias} minLength={2} maxLength={20} required disabled={busy} onChange={e=>{setAlias(e.target.value);clearResult();}} placeholder="O teu AKA"/>
+    <label htmlFor="fan-alias">Nome</label>
+    <input id="fan-alias" autoComplete="nickname" value={alias} minLength={2} maxLength={20} required disabled={busy} onChange={e=>{setAlias(e.target.value);clearResult();}} placeholder="O teu nome"/>
     <label htmlFor="fan-photo" className="tpt-fan-upload">{photo?<><img src={photo.src} alt="Foto escolhida"/><Check size={18}/> Trocar foto</>:<><Upload size={20}/> Adicionar foto</>}</label>
     <input id="fan-photo" className="sr-only" type="file" accept="image/*" disabled={busy} onChange={e=>void selectPhoto(e.target.files?.[0])}/>
     <fieldset disabled={busy} className="tpt-fan-tracks"><legend>Escolhe a prévia</legend>{FAN_TRACKS.map(t=><button type="button" key={t.id} aria-pressed={trackId===t.id} onClick={()=>{setTrackId(t.id);clearResult();}}><span>{t.title}</span>{trackId===t.id&&<Check size={18}/>}</button>)}</fieldset>

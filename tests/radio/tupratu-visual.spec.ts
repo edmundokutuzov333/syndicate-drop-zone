@@ -20,7 +20,7 @@ test.describe("TuPraTu editorial responsive preview",()=>{
    await page.screenshot({path:testInfo.outputPath("home.png"),animations:"disabled"});
    await page.goto("/filiar",{waitUntil:"domcontentloaded"});
    await expect(page.locator(".tpt-fan-heading")).toBeVisible();
-   await expect(page.locator(".tpt-fan-banner")).toContainText("A tua prévia.");
+   await expect(page.locator(".tpt-fan-heading")).toContainText("A tua prévia.");
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
    await page.screenshot({path:testInfo.outputPath("fan.png"),animations:"disabled"});
   });

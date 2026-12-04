@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import ffmpegPath from "ffmpeg-static";
-import { FAN_DESIGN, FAN_TRACKS, fanVideoFilter } from "../src/lib/fan-video-design";
+import { FAN_DESIGN, FAN_TRACKS, fanVideoFilter } from "../src/lib/fan-video-design.mjs";
 
 type VideoTrackId = "T1" | "T2" | "T3";
-type VideoRequest = { trackId?: unknown; imageData?: unknown };
+type VideoRequest = { trackId?: unknown; imageData?: unknown; action?: unknown; deviceId?: unknown };
 type ApiRequest = IncomingMessage & { body?: unknown };
 type ApiResponse = ServerResponse<IncomingMessage>;
 
@@ -128,7 +128,7 @@ function isLocallyRateLimited(address: string): boolean {
 }
 
 // The production quota is enforced atomically by PostgreSQL across Vercel instances.
-async function isRateLimited(address: string): Promise<boolean> {
+async function isRateLimited(address: string, scope="video"): Promise<boolean> {
   const url = process.env.FAN_VIDEO_LIMIT_URL;
   const key = process.env.FAN_VIDEO_LIMIT_KEY;
   const secret = process.env.FAN_VIDEO_LIMIT_SECRET;
@@ -136,7 +136,7 @@ async function isRateLimited(address: string): Promise<boolean> {
     if (process.env.VERCEL === "1" || process.env.NODE_ENV === "production") throw new FanVideoError("QUOTA_UNAVAILABLE","O serviço de controlo de vídeos está temporariamente indisponível.",503);
     return isLocallyRateLimited(address);
   }
-  const clientKey = createHmac("sha256",secret).update("tupratu-preview:"+address).digest("hex");
+  const clientKey = createHmac("sha256",secret).update("tupratu-preview:"+scope+":"+address).digest("hex");
   const response = await fetch(url.replace(/\/+$/,"")+"/rest/v1/rpc/consume_fan_video_quota",{
     method:"POST",
     headers:{"apikey":key,"Content-Type":"application/json"},
@@ -245,6 +245,24 @@ export default async function handler(request: ApiRequest, response: ApiResponse
   }
 
   const payload = readRequestBody(request);
+  if(payload?.action==="fan-code"){
+    if(typeof payload.deviceId!=="string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.deviceId)){
+      respondJson(response,400,{code:"INVALID_DEVICE",error:"Identidade inválida."});return;
+    }
+    try{
+      const url=process.env.FAN_VIDEO_LIMIT_URL,key=process.env.FAN_VIDEO_LIMIT_KEY,secret=process.env.FAN_VIDEO_LIMIT_SECRET;
+      if(!url||!key||!secret)throw Error("missing allocation config");
+      if(await isRateLimited(getClientAddress(request),"fan-code")){response.setHeader("Retry-After","600");respondJson(response,429,{code:"RATE_LIMITED",error:"Tenta novamente daqui a alguns minutos."});return;}
+      const deviceHash=createHmac("sha256",secret).update("tupratu-fan:"+payload.deviceId.toLowerCase()).digest("hex");
+      const result=await fetch(new URL("/rest/v1/rpc/allocate_tupratu_fan_code",url),{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify({p_secret:secret,p_device_hash:deviceHash}),signal:AbortSignal.timeout(5000)});
+      const code=await result.json();
+      if(!result.ok||typeof code!=="number"||!Number.isInteger(code)||code<1000000||code>9999999)throw Error("allocation failed");
+      respondJson(response,200,{code:String(code)});return;
+    }catch{
+      console.error("[fan-video:"+requestId+"] fan-code allocation failed");
+      respondJson(response,503,{code:"FAN_CODE_UNAVAILABLE",error:"Não foi possível atribuir o código de fã. Tenta novamente.",requestId});return;
+    }
+  }
   if (!payload || !isTrackId(payload.trackId)) {
     respondJson(response, 400, { code: "INVALID_TRACK", error: "Escolhe uma das músicas disponíveis." });
     return;
@@ -317,7 +335,7 @@ export default async function handler(request: ApiRequest, response: ApiResponse
       "-map", "[outv]", "-map", "[sound]",
       "-t", String(DURATION_SECONDS), "-r", "30",
       "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28",
-      "-maxrate", "550k", "-bufsize", "1100k", "-threads", "2",
+      "-maxrate", "650k", "-bufsize", "1300k", "-threads", "2",
       "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k",
       "-movflags", "+faststart", "-f", "mp4", outputPath,
     ];

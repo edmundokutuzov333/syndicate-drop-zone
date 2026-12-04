@@ -15,6 +15,7 @@ jobs:
           node-version: 24
       - run: npm install --legacy-peer-deps --no-audit --no-fund
       - run: npm run test -- src/test/tupratu-edition.test.ts src/test/bigonze-artists.test.ts src/features/camping/v3/quality-tier.test.ts src/test/fan-video.test.ts src/test/fan-video-api.test.ts
+      - run: node --input-type=module -e "import('./src/lib/fan-video-design.mjs').then(m=>{if(!m.fanVideoFilter().includes('outv'))process.exit(1)})"
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test tupratu-visual.spec.ts tupratu-fan-video.spec.ts --project=chromium

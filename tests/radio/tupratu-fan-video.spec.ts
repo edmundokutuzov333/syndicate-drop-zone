@@ -12,6 +12,7 @@ test("create and download an actual 30-second animated MP4 with the selected aud
  let actual:Buffer|undefined;
  await page.route("**/api/fan-video",async route=>{
   const payload=route.request().postDataJSON();
+  if(payload.action==="fan-code"){await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({code:"3576732"})});return;}
   expect(payload.trackId).toBe("T1");
   const headers:Record<string,string>={};let status=200;
   const response={writableEnded:false,get statusCode(){return status;},set statusCode(v:number){status=v;},setHeader(k:string,v:unknown){headers[k.toLowerCase()]=String(v);},end(body:unknown){this.writableEnded=true;actual=Buffer.isBuffer(body)?body:Buffer.from(String(body));}} as unknown as ServerResponse<IncomingMessage>;
@@ -20,9 +21,10 @@ test("create and download an actual 30-second animated MP4 with the selected aud
   await route.fulfill({status,headers,body:actual});
  });
  await page.goto("/filiar",{waitUntil:"domcontentloaded"});
- await page.getByLabel("AKA",{exact:true}).fill("FAN TEST");
+ await page.getByLabel("Nome",{exact:true}).fill("FAN TEST");
  // A real existing artist asset is decoded by the browser, exercising the actual halftone renderer.
  await page.locator("#fan-photo").setInputFiles({name:"portrait.jpg",mimeType:"image/jpeg",buffer:readFileSync("public/artists/bigonze/kiba.jpg")});
+ await expect(page.locator(".tpt-fan-upload")).toContainText("Trocar foto",{timeout:15000});
  await page.getByRole("button",{name:"A NOVA WAVE"}).click();
  await page.getByRole("button",{name:"Gerar vídeo · 30s"}).click();
  await expect(page.getByRole("button",{name:"Baixar vídeo"})).toBeVisible({timeout:100000});
@@ -39,7 +41,7 @@ test("create and download an actual 30-second animated MP4 with the selected aud
  const loud=spawnSync(ffmpegPath,["-hide_banner","-i",output,"-vn","-af","volumedetect","-f","null","-"],{encoding:"utf8",timeout:20000});
  expect(loud.status).toBe(0);expect(loud.stderr).not.toMatch(/max_volume: -inf/);
  const crop=(time:string,region:string)=>{const r=spawnSync(ffmpegPath!,["-v","error","-ss",time,"-i",output,"-frames:v","1","-vf",region+",scale=1:1,format=gray","-f","rawvideo","-"],{timeout:15000});expect(r.status).toBe(0);return r.stdout[0]!;};
- expect(crop("0.1","crop=960:1008:60:250")-crop("2","crop=960:1008:60:250")).toBeGreaterThan(20);
+ expect(crop("0.1","crop=984:984:48:294")-crop("2","crop=984:984:48:294")).toBeGreaterThan(20);
  expect(Math.abs(crop("0.1","crop=900:100:90:0")-crop("2","crop=900:100:90:0"))).toBeLessThan(10);
  await page.screenshot({path:info.outputPath("fan-result.png"),animations:"disabled"});
 });

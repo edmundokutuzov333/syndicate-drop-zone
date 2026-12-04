@@ -3,32 +3,36 @@ import { EDITION } from "@/lib/edition";
 import { renderHalftone } from "@/lib/halftone-canvas";
 import { FAN_DESIGN } from "@/lib/fan-video-design";
 
-export function drawFanCard(canvas:HTMLCanvasElement,fan:FanPublic,photo:HTMLImageElement,stamp?:HTMLImageElement|null):void {
+export type FanMarks={syndicate:HTMLImageElement;tupratu:HTMLImageElement;phantom:HTMLImageElement};
+function fit(c:CanvasRenderingContext2D,img:HTMLImageElement,x:number,y:number,w:number,h:number){
+ if(!img.naturalWidth||!img.naturalHeight)throw Error("Não foi possível carregar a marca.");
+ const k=Math.min(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*k,dh=img.naturalHeight*k;
+ c.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+}
+export function drawFanCard(canvas:HTMLCanvasElement,fan:FanPublic,photo:HTMLImageElement,marks:FanMarks):void{
  const {width,height,portrait:p}=FAN_DESIGN;
- if(!photo.naturalWidth||!photo.naturalHeight)throw new Error("Escolhe uma fotografia.");
+ if(!photo.naturalWidth||!photo.naturalHeight)throw Error("Escolhe uma fotografia.");
+ if(!/^[1-9]\d{6}$/.test(fan.code))throw Error("Código de fã inválido.");
  canvas.width=width;canvas.height=height;
- const c=canvas.getContext("2d");if(!c)throw new Error("Não foi possível preparar o vídeo.");
+ const c=canvas.getContext("2d");if(!c)throw Error("Não foi possível preparar o vídeo.");
  const {yellow,ink,paper,blue}=EDITION;
  c.fillStyle=ink;c.fillRect(0,0,width,height);
- c.fillStyle=yellow;c.fillRect(0,0,width,250);
- // One compact, high-contrast co-brand above the oversized portrait.
- if(stamp?.naturalWidth){const w=285,h=w*stamp.naturalHeight/stamp.naturalWidth;c.drawImage(stamp,60,(250-h)/2,w,h);}
- else {c.fillStyle=ink;c.font="900 56px Arial,sans-serif";c.fillText("TUPRATU",60,140);}
- c.fillStyle=ink;c.font="900 56px Arial,sans-serif";c.textAlign="right";c.fillText("× PHANTOM",1020,150);c.textAlign="left";
- // Reuse exactly the artist portrait renderer and its normal preset.
- const portrait=document.createElement("canvas");
- renderHalftone(photo,portrait,p.w,p.h,{cell:5});
- c.fillStyle=blue;c.fillRect(p.x-12,p.y,p.w+24,p.h+12);
- c.drawImage(portrait,p.x,p.y);
- c.fillStyle=yellow;c.fillRect(0,1270,width,302);
- c.fillStyle=ink;c.font="900 104px Arial,sans-serif";
- c.fillText("ESSA É A MINHA",60,1392,960);
- c.fillText("PRÉVIA FAVORITA.",60,1500,960);
- c.fillStyle=yellow;c.font='700 32px "Space Mono",monospace';c.fillText("AKA",60,1630);
- c.fillStyle=paper;let size=96;c.font="900 "+size+"px Arial,sans-serif";
- while(c.measureText(fan.alias).width>960&&size>30){size-=2;c.font="900 "+size+"px Arial,sans-serif";}
- c.fillText(fan.alias,60,1732,960);
- c.strokeStyle=yellow;c.lineWidth=3;c.beginPath();c.moveTo(90,1812);c.lineTo(990,1812);c.stroke();
+ c.fillStyle=yellow;c.fillRect(0,0,14,height);
+ fit(c,marks.syndicate,48,18,525,258);
+ c.fillStyle="#46434b";c.fillRect(602,65,2,158);
+ fit(c,marks.tupratu,630,88,190,120);
+ c.fillStyle=yellow;c.font="700 35px Arial";c.textAlign="center";c.fillText("×",842,160);c.textAlign="left";
+ fit(c,marks.phantom,866,96,166,102);
+ const portrait=document.createElement("canvas");renderHalftone(photo,portrait,p.w,p.h,{cell:5});
+ c.fillStyle=blue;c.fillRect(p.x-8,p.y-8,p.w+16,p.h+16);c.drawImage(portrait,p.x,p.y);
+ c.fillStyle=yellow;c.fillRect(0,1300,width,246);
+ c.fillStyle=ink;c.font="900 100px Arial,sans-serif";c.fillText("ESSA É A MINHA",48,1402,984);c.fillText("PRÉVIA FAVORITA.",48,1510,984);
+ c.fillStyle=paper;let size=108;c.font="900 "+size+"px Arial,sans-serif";
+ while(c.measureText(fan.alias).width>984&&size>30){size-=2;c.font="900 "+size+"px Arial,sans-serif";}
+ c.fillText(fan.alias,48,1670,984);
+ c.fillStyle=yellow;c.font='700 30px "Space Mono",monospace';c.fillText("SDT FAN CODE: "+fan.code,48,1740,984);
+ c.fillStyle="#1d1d20";c.fillRect(48,1786,984,100);
+ c.strokeStyle=yellow;c.lineWidth=2;c.beginPath();c.moveTo(60,1836);c.lineTo(1020,1836);c.stroke();
  c.fillStyle=yellow;c.fillRect(0,1902,width,18);
 }
 
