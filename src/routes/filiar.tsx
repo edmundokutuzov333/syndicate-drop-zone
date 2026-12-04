@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Check, Download, Loader2, Pause, Play, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { EDITION } from "@/lib/edition";
-import seal from "@/assets/brand/sindicato-selo.png.asset.json";
+const SEAL_URL="/brand/sindicato-selo.png";
 import phantomLogo from "@/assets/brand/phantom-clean.png";
 import { downloadVideoBlob, drawFanCard } from "@/lib/fan-card";
 import { FAN_DESIGN, FAN_TRACKS } from "@/lib/fan-video-design";
@@ -19,6 +19,7 @@ function loadImage(src:string):Promise<HTMLImageElement>{
 }
 export function Filiacao(){
  const [alias,setAlias]=useState("");
+ const [ready,setReady]=useState(false);
  const [photo,setPhoto]=useState<HTMLImageElement|null>(null);
  const [trackId,setTrackId]=useState<(typeof FAN_TRACKS)[number]["id"]>(FAN_TRACKS[0].id);
  const [playing,setPlaying]=useState(false);
@@ -40,6 +41,7 @@ export function Filiacao(){
  const clearResult=()=>{if(movieUrl.current)URL.revokeObjectURL(movieUrl.current);movieUrl.current="";resultBlob.current=null;setVideoUrl("");setCardUrl("");setProgress(0);};
  useEffect(()=>{
   mounted.current=true;
+  setReady(true);
   const savedCode=getStoredFanCode();
   const version=selection.current;
   if(savedCode)void (async()=>{try{
@@ -72,7 +74,7 @@ export function Filiacao(){
   const aka=alias.trim();if(aka.length<2||aka.length>20){setError("Nome: 2 a 20 caracteres.");return;}if(!photo){setError("Adiciona uma foto.");return;}
   running.current=true;setBusy(true);setError("");clearResult();stopAudio();
   try{
-   const [syndicate,tupratu,phantom]=await Promise.all([loadImage(seal.url),loadImage(EDITION.logo),loadImage(phantomLogo)]);
+   const [syndicate,tupratu,phantom]=await Promise.all([loadImage(SEAL_URL),loadImage(EDITION.logo),loadImage(phantomLogo)]);
    const fan=await registerFan({alias:aka});
    if(photoBlob.current)void writeOwnFanPhoto(fan.code,photoBlob.current).catch(()=>undefined);
    const canvas=document.createElement("canvas");drawFanCard(canvas,fan,photo,{syndicate,tupratu,phantom});
@@ -85,18 +87,18 @@ export function Filiacao(){
   finally{running.current=false;if(mounted.current)setBusy(false);}
  }
  return <main className="tpt-fan-page">
-  <div className="tpt-fan-heading"><img src={seal.url} alt="Sindicato do Trap"/><div><span>TUPRATU × PHANTOM</span><h1>A tua prévia.</h1></div></div>
+  <div className="tpt-fan-heading"><img src={SEAL_URL} alt="Sindicato do Trap"/><div><span>TUPRATU × PHANTOM</span><h1>A tua prévia.</h1></div></div>
   <div className="tpt-fan-workspace">
-   <form className="tpt-fan-form" onSubmit={e=>{e.preventDefault();void generate();}}>
+   <form className="tpt-fan-form" data-ready={ready?"true":"false"} onSubmit={e=>{e.preventDefault();void generate();}}>
     <label htmlFor="fan-alias">Nome</label>
-    <input id="fan-alias" autoComplete="nickname" value={alias} minLength={2} maxLength={20} required disabled={busy} onChange={e=>{setAlias(e.target.value);clearResult();}} placeholder="O teu nome"/>
+    <input id="fan-alias" autoComplete="nickname" value={alias} minLength={2} maxLength={20} required disabled={!ready||busy} onChange={e=>{setAlias(e.target.value);clearResult();}} placeholder="O teu nome"/>
     <label htmlFor="fan-photo" className="tpt-fan-upload">{photo?<><img src={photo.src} alt="Foto escolhida"/><Check size={18}/> Trocar foto</>:<><Upload size={20}/> Adicionar foto</>}</label>
-    <input id="fan-photo" className="sr-only" type="file" accept="image/*" disabled={busy} onChange={e=>void selectPhoto(e.target.files?.[0])}/>
-    <fieldset disabled={busy} className="tpt-fan-tracks"><legend>Escolhe a prévia</legend>{FAN_TRACKS.map(t=><button type="button" key={t.id} aria-pressed={trackId===t.id} onClick={()=>{setTrackId(t.id);clearResult();}}><span>{t.title}</span>{trackId===t.id&&<Check size={18}/>}</button>)}</fieldset>
+    <input id="fan-photo" className="sr-only" type="file" accept="image/*" disabled={!ready||busy} onChange={e=>void selectPhoto(e.target.files?.[0])}/>
+    <fieldset disabled={!ready||busy} className="tpt-fan-tracks"><legend>Escolhe a prévia</legend>{FAN_TRACKS.map(t=><button type="button" key={t.id} aria-pressed={trackId===t.id} onClick={()=>{setTrackId(t.id);clearResult();}}><span>{t.title}</span>{trackId===t.id&&<Check size={18}/>}</button>)}</fieldset>
     <audio ref={audio} src={"/audio/"+encodeURIComponent(track.file)} preload="metadata" onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onTimeUpdate={e=>{if(e.currentTarget.currentTime>=FAN_DESIGN.duration){e.currentTarget.pause();e.currentTarget.currentTime=0;}}}/>
-    <button type="button" className="tpt-listen" disabled={busy} onClick={()=>void listen()}>{playing?<Pause size={17}/>:<Play size={17}/>} Ouvir · 30s</button>
+    <button type="button" className="tpt-listen" disabled={!ready||busy} onClick={()=>void listen()}>{playing?<Pause size={17}/>:<Play size={17}/>} Ouvir · 30s</button>
     <p className="tpt-fan-privacy">A imagem é enviada apenas para gerar o vídeo.</p>
-    <button type="submit" className="tpt-generate" disabled={busy||!photo||alias.trim().length<2}>{busy?<><Loader2 size={19} className="animate-spin"/> A gerar vídeo… {progress}%</>:videoUrl?"Gerar outro vídeo":"Gerar vídeo · 30s"}</button>
+    <button type="submit" className="tpt-generate" disabled={!ready||busy||!photo||alias.trim().length<2}>{busy?<><Loader2 size={19} className="animate-spin"/> A gerar vídeo… {progress}%</>:videoUrl?"Gerar outro vídeo":"Gerar vídeo · 30s"}</button>
     {error&&<p className="tpt-fan-error" role="alert">{error}</p>}
    </form>
    <section className="tpt-fan-result" aria-label="O teu vídeo">

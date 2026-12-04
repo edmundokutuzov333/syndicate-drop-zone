@@ -17,10 +17,11 @@ test("create and download an actual 30-second animated MP4 with the selected aud
   const headers:Record<string,string>={};let status=200;
   const response={writableEnded:false,get statusCode(){return status;},set statusCode(v:number){status=v;},setHeader(k:string,v:unknown){headers[k.toLowerCase()]=String(v);},end(body:unknown){this.writableEnded=true;actual=Buffer.isBuffer(body)?body:Buffer.from(String(body));}} as unknown as ServerResponse<IncomingMessage>;
   await handler({method:"POST",headers:{"x-real-ip":"203.0.113.98"},socket:{remoteAddress:"203.0.113.98"},body:payload} as unknown as IncomingMessage,response);
-  expect(status,actual?.toString("utf8")).toBe(200);
+  expect(status,status===200?"":actual?.toString("utf8")).toBe(200);
   await route.fulfill({status,headers,body:actual});
  });
  await page.goto("/filiar",{waitUntil:"domcontentloaded"});
+ await expect(page.locator(".tpt-fan-form")).toHaveAttribute("data-ready","true");
  await page.getByLabel("Nome",{exact:true}).fill("FAN TEST");
  // A real existing artist asset is decoded by the browser, exercising the actual halftone renderer.
  await page.locator("#fan-photo").setInputFiles({name:"portrait.jpg",mimeType:"image/jpeg",buffer:readFileSync("public/artists/bigonze/kiba.jpg")});

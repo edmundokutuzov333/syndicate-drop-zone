@@ -223,6 +223,7 @@ export default async function handler(request: ApiRequest, response: ApiResponse
   const startedAt = Date.now();
   let phase = "validate";
   response.setHeader("X-Request-Id", requestId);
+  response.setHeader("X-Fan-Video-Revision","sdt-v2");
 
   if (request.method !== "POST") {
     response.setHeader("Allow", "POST");
